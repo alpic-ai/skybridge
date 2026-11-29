@@ -34,6 +34,7 @@ const SkillFrontmatterSchema = z
 export interface SkillResource {
   uri: string;
   digest: string;
+  size?: number;
   content: string;
 }
 
@@ -122,6 +123,7 @@ export function discoverSkills(dir: string): SkillsManifest {
       .map(([relPath, content]) => ({
         uri: `skill://${entry.name}/${relPath}`,
         digest: sha256(content),
+        size: Buffer.byteLength(content, "utf8"),
         content,
       }));
 
@@ -206,10 +208,19 @@ const SkillsListParamsSchema = z
 
 const SkillsGetParamsSchema = z.object({ uri: z.string() });
 
+const DEFAULT_SKILLS_CACHE_HINT = {
+  ttlMs: 0,
+  cacheScope: "private",
+} as const;
+
 const toWireEntry = (skill: Skill) => ({
   uri: skill.uri,
   frontmatter: skill.frontmatter,
-  resources: skill.resources.map(({ uri, digest }) => ({ uri, digest })),
+  resources: skill.resources.map(({ uri, digest, size, content }) => ({
+    uri,
+    digest,
+    size: size ?? Buffer.byteLength(content, "utf8"),
+  })),
 });
 
 export function registerSkills(
@@ -260,7 +271,10 @@ export function registerSkills(
   server.server.setRequestHandler(
     "skills/list",
     { params: SkillsListParamsSchema },
-    () => ({ skills: manifest.map(toWireEntry) }),
+    () => ({
+      skills: manifest.map(toWireEntry),
+      ...DEFAULT_SKILLS_CACHE_HINT,
+    }),
   );
 
   server.server.setRequestHandler(
@@ -271,7 +285,10 @@ export function registerSkills(
       if (!skill) {
         throw new ProtocolError(INVALID_PARAMS, `Unknown skill: ${params.uri}`);
       }
-      return { skill: toWireEntry(skill) };
+      return {
+        skill: toWireEntry(skill),
+        ...DEFAULT_SKILLS_CACHE_HINT,
+      };
     },
   );
 
@@ -295,6 +312,7 @@ export function registerSkills(
           name: entry.name,
           mimeType: entry.mimeType,
         })),
+        ...DEFAULT_SKILLS_CACHE_HINT,
       };
     },
   );
