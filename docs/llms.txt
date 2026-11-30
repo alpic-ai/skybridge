@@ -1,0 +1,107 @@
+# Skybridge
+
+> The #1 full stack open-source TS framework for building ChatGPT plugins and MCP Apps
+
+## Documentation
+
+- [Start building with Skybridge](https://docs.skybridge.tech/get-started/introduction.md): Everything you need to build MCP Apps that run in ChatGPT and Claude
+- [Quickstart](https://docs.skybridge.tech/get-started/quickstart.md): Build, test, and deploy your first MCP App
+- [Architecture](https://docs.skybridge.tech/get-started/architecture.md): Design conversational experiences leveraging model intelligence
+- [Build Your App](https://docs.skybridge.tech/build/index.md): The four decisions that make an MCP App
+- [Register Tools](https://docs.skybridge.tech/build/tools.md): Define what humans and agents can do
+- [Create Views](https://docs.skybridge.tech/build/view.md): Craft interactive UIs rendered in conversation
+- [Manage State](https://docs.skybridge.tech/build/state.md): Decide what the model sees
+- [Authenticate Users](https://docs.skybridge.tech/build/auth.md): Know who's behind every tool call
+- [Test Your App](https://docs.skybridge.tech/test/index.md): Pick the right tool for what you're testing
+- [DevTools](https://docs.skybridge.tech/test/devtools.md): Call tools and render views locally, without a host
+- [Connect to Hosts](https://docs.skybridge.tech/test/tunnel.md): Tunnel your local server to ChatGPT and Claude
+- [Playground](https://docs.skybridge.tech/test/playground.md): Chat with a real model running your app
+- [Evals](https://docs.skybridge.tech/test/evals.md): Check what the model does with your app, in a test
+- [Audit](https://docs.skybridge.tech/test/audit.md): Catch spec and platform issues before submission
+- [Ship](https://docs.skybridge.tech/ship/index.md): Deploy and version your app
+- [Deploy](https://docs.skybridge.tech/ship/deploy.md): Take your app to production
+- [Version Your App](https://docs.skybridge.tech/ship/versioning.md): Run several versions of one app on the same domain
+- [Guides](https://docs.skybridge.tech/guides/index.md): Cross-cutting how-tos for building MCP Apps
+- [Configure CSP](https://docs.skybridge.tech/guides/csp.md): Let your views reach the domains they need
+- [Assets and Styling](https://docs.skybridge.tech/guides/assets-and-styling.md): Ship images, fonts and stylesheets with your views
+- [Build an Ecommerce App](https://docs.skybridge.tech/guides/ecommerce.md): Scaffold a catalog search and carousel UI, then fill it with your data and brand
+- [Monetize Your MCP App](https://docs.skybridge.tech/guides/monetization.md): Discover the different ways to make money with your MCP App
+- [Handle Files](https://docs.skybridge.tech/guides/files.md): Move files in and out of your app
+- [Connect an Identity Provider](https://docs.skybridge.tech/guides/auth-providers.md): Wire sign-in through a hosted OAuth provider
+- [Migrate to Skybridge](https://docs.skybridge.tech/guides/migrate.md): Bring an existing MCP App over, whatever it's built on
+- [Serve Skills over MCP](https://docs.skybridge.tech/guides/skills.md): Ship Agent Skills alongside your server
+- [UX Design](https://docs.skybridge.tech/guides/ux.md): Account for what makes an MCP App different
+- [Troubleshooting](https://docs.skybridge.tech/troubleshooting.md): Fix the errors you're most likely to hit
+- [ChatGPT Plugins and MCP Apps](https://docs.skybridge.tech/resources/chatgpt-and-mcp-apps.md): How ChatGPT and other hosts run your views, and what Skybridge unifies
+- [Telemetry](https://docs.skybridge.tech/resources/telemetry.md): What Skybridge collects, why, and how to opt out
+- [Overview](https://docs.skybridge.tech/api-reference/overview.md): Every server API, hook, and utility, with host compatibility.
+- [Skybridge](https://docs.skybridge.tech/api-reference/skybridge.md): Configure and run your app
+- [McpServer](https://docs.skybridge.tech/api-reference/mcp-server.md): The server your handler registers tools on
+- [registerTool](https://docs.skybridge.tech/api-reference/register-tool.md): Register a tool, with or without a view
+- [registerMentions](https://docs.skybridge.tech/api-reference/register-mentions.md): Let users at-mention your app's items in the ChatGPT composer
+- [registerEvent](https://docs.skybridge.tech/api-reference/register-event.md): Let the host subscribe to things that happen in your app and react without the user
+- [registerFileViewer](https://docs.skybridge.tech/api-reference/register-file-viewer.md): Open files with your app in ChatGPT desktop
+- [registerSettings](https://docs.skybridge.tech/api-reference/register-settings.md): Give your app a settings page in ChatGPT
+- [requestFormInput](https://docs.skybridge.tech/api-reference/request-form-input.md): Ask the user to fill a form in ChatGPT from a tool
+- [mcpAuthMetadataRouter](https://docs.skybridge.tech/api-reference/mcp-auth-metadata-router.md): Advertise your authorization server for client discovery
+- [optionalBearerAuth](https://docs.skybridge.tech/api-reference/optional-bearer-auth.md): Accept a signed-in user when present, allow anonymous otherwise
+- [requireBearerAuth](https://docs.skybridge.tech/api-reference/require-bearer-auth.md): Require a signed-in user on every request
+- [Verifier](https://docs.skybridge.tech/api-reference/verifier.md): Validate access tokens for the bearer-auth middleware
+- [auth0Provider](https://docs.skybridge.tech/api-reference/auth0-provider.md): Wire OAuth from an Auth0 tenant
+- [authplaneProvider](https://docs.skybridge.tech/api-reference/authplane-provider.md): Wire OAuth from an Authplane authorization server
+- [clerkProvider](https://docs.skybridge.tech/api-reference/clerk-provider.md): Wire OAuth from a Clerk instance
+- [descopeProvider](https://docs.skybridge.tech/api-reference/descope-provider.md): Wire OAuth from a Descope MCP Server
+- [stytchProvider](https://docs.skybridge.tech/api-reference/stytch-provider.md): Wire OAuth from Stytch Connected Apps
+- [workosProvider](https://docs.skybridge.tech/api-reference/workos-provider.md): Wire OAuth from WorkOS AuthKit
+- [customProvider](https://docs.skybridge.tech/api-reference/custom-provider.md): Wire OAuth from any IdP's discovery document
+- [useCallTool](https://docs.skybridge.tech/api-reference/use-call-tool.md): Call a tool from a view
+- [useDeepLink](https://docs.skybridge.tech/api-reference/use-deep-link.md): Read the deep link ChatGPT opened the view on
+- [useDisplayMode](https://docs.skybridge.tech/api-reference/use-display-mode.md): Read and switch how the host lays out the view
+- [useDownload](https://docs.skybridge.tech/api-reference/use-download.md): Save files from a view to the user's device
+- [useFileResource](https://docs.skybridge.tech/api-reference/use-file-resource.md): Read, watch and save the file a ChatGPT file entrypoint opened
+- [useFiles](https://docs.skybridge.tech/api-reference/use-files.md): Upload, pick, and resolve files from the host
+- [useHost](https://docs.skybridge.tech/api-reference/use-host.md): Identify which host is rendering the view
+- [useModelContext](https://docs.skybridge.tech/api-reference/use-model-context.md): Send content to the model from a view
+- [useOpenExternal](https://docs.skybridge.tech/api-reference/use-open-external.md): Open a URL outside the view's iframe through the host
+- [useOpenFile](https://docs.skybridge.tech/api-reference/use-open-file.md): Ask ChatGPT to open a local file
+- [useRegisterViewTool](https://docs.skybridge.tech/api-reference/use-register-view-tool.md): Expose a tool the host and model can call against the running view
+- [useRequestClose](https://docs.skybridge.tech/api-reference/use-request-close.md): Dismiss the view from inside your app
+- [useRequestModal](https://docs.skybridge.tech/api-reference/use-request-modal.md): Open the view as a modal overlay and read its modal state
+- [useRequestSize](https://docs.skybridge.tech/api-reference/use-request-size.md): Ask the host to resize the view to fit its content
+- [useSendFollowUpMessage](https://docs.skybridge.tech/api-reference/use-send-follow-up-message.md): Post a user message to the conversation from a view interaction
+- [useSetOpenInAppUrl](https://docs.skybridge.tech/api-reference/use-set-open-in-app-url.md): Set where the host's Open in app button navigates
+- [useToolInfo](https://docs.skybridge.tech/api-reference/use-tool-info.md): Read the tool call that produced the current view
+- [useUser](https://docs.skybridge.tech/api-reference/use-user.md): Read the host's theme, locale, and device capabilities
+- [useViewState](https://docs.skybridge.tech/api-reference/use-view-state.md): Persist view state across remounts and share it with the model
+- [useViewport](https://docs.skybridge.tech/api-reference/use-viewport.md): Fit the view to the space the host gives it
+- [createStore](https://docs.skybridge.tech/api-reference/create-store.md): Persist view state in a Zustand store
+- [data-llm](https://docs.skybridge.tech/api-reference/data-llm.md): Narrate the view's state to the model
+- [generateHelpers](https://docs.skybridge.tech/api-reference/generate-helpers.md): Generate typed hooks inferred from your server
+- [FileRef](https://docs.skybridge.tech/api-reference/file-ref.md): Reference a host-managed file in a tool's schema
+- [Type Utilities](https://docs.skybridge.tech/api-reference/utility-types.md): Type your own code from your server's tools
+- [CLI](https://docs.skybridge.tech/api-reference/cli.md): Test, build, and run your app from the terminal
+- [useAppsSdkContext](https://docs.skybridge.tech/api-reference/use-apps-sdk-context.md): Read a raw ChatGPT host global by key
+- [useMcpAppContext](https://docs.skybridge.tech/api-reference/use-mcp-app-context.md): Read a raw MCP Apps host context value by key
+- [Examples](https://docs.skybridge.tech/examples.md): Demo apps built with Skybridge
+- [Starter](https://docs.skybridge.tech/examples/starter.md): The default app scaffolded by `npm create skybridge`. A guided onboarding tour through Skybridge's core APIs.
+- [Everything](https://docs.skybridge.tech/examples/everything.md): Comprehensive playground showcasing Skybridge hooks and utilities.
+- [Capitals Explorer](https://docs.skybridge.tech/examples/capitals.md): Interactive world map with geolocation and dynamic capital exploration.
+- [ChatGPT Files](https://docs.skybridge.tech/examples/chatgpt-files.md): Pick a file from the filesystem or the ChatGPT library and zip it
+- [Chess](https://docs.skybridge.tech/examples/chess.md): Play chess against the assistant with view-provided tools
+- [Ecommerce Carousel](https://docs.skybridge.tech/examples/ecommerce-carousel.md): Ecommerce with search results carousel and product detail view.
+- [Flight Booking](https://docs.skybridge.tech/examples/flight-booking.md): Flight search carousel with route details, pricing comparison, and external booking links.
+- [Investigation Game](https://docs.skybridge.tech/examples/investigation-game.md): Interactive murder mystery game for MCP Apps
+- [Productivity](https://docs.skybridge.tech/examples/productivity.md): Data visualization dashboard for MCP Apps
+- [Supabase Triplog](https://docs.skybridge.tech/examples/supabase-triplog.md): Supabase-backed personal trip log with CRUD tools, filtering, and a rich carousel view.
+- [Time's Up](https://docs.skybridge.tech/examples/times-up.md): Word-guessing party game for MCP Apps
+- [Auth0](https://docs.skybridge.tech/examples/auth-auth0.md): Full OAuth authentication with Auth0 and personalized coffee shop search.
+- [Authplane](https://docs.skybridge.tech/examples/auth-authplane.md): Full OAuth authentication with Authplane and personalized coffee shop search.
+- [Clerk](https://docs.skybridge.tech/examples/auth-clerk.md): Full OAuth authentication with Clerk and personalized coffee shop search.
+- [Descope](https://docs.skybridge.tech/examples/auth-descope.md): Full OAuth authentication with Descope and personalized coffee shop search.
+- [Stytch](https://docs.skybridge.tech/examples/auth-stytch.md): Full OAuth authentication with Stytch and personalized coffee shop search.
+- [WorkOS](https://docs.skybridge.tech/examples/auth-workos.md): Full OAuth authentication with WorkOS AuthKit and personalized coffee shop search.
+- [Generative UI](https://docs.skybridge.tech/examples/generative-ui.md): LLM-generated dynamic UIs with json-render and shadcn/ui components.
+- [Manifest UI](https://docs.skybridge.tech/examples/manifest-ui.md): Manifest UI is an agentic component library for building rich, interactive views.
+
+
+This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
