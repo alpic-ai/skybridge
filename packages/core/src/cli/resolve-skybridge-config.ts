@@ -31,7 +31,7 @@ export async function resolveSkybridgeConfig(
   const api = plugins.find((p) => p.name === "skybridge")?.api;
   const rawPublicDir = loaded?.config.publicDir;
   const publicDir =
-    rawPublicDir === false
+    rawPublicDir === false || rawPublicDir === ""
       ? false
       : typeof rawPublicDir === "string"
         ? rawPublicDir
