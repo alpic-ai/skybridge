@@ -109,6 +109,21 @@ export default defineConfig({ plugins: [skybridge()] });`,
     ).toBe("fake-png");
   });
 
+  it("treats an empty publicDir as disabled", async () => {
+    const root = mkTmp();
+    mkdirSync(path.join(root, "public"), { recursive: true });
+    writeFileSync(
+      path.join(root, "vite.config.mjs"),
+      `export default { publicDir: "" };`,
+    );
+
+    const steps = await getCommandSteps(root);
+
+    expect(steps.map((step) => step.label)).not.toContain(
+      "Copying public assets",
+    );
+  });
+
   it("emits an empty manifest module when there are no views", async () => {
     const root = mkTmp();
     mkdirSync(path.join(root, "src"), { recursive: true });
