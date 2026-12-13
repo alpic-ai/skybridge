@@ -48,7 +48,7 @@ type BearerAuthMiddlewareOptions = {
 
 ## Returns
 
-An Express `RequestHandler` to pass to [`server.use`](/api-reference/mcp-server#use), typically on `/mcp`.
+An Express `RequestHandler` to pass to [`app.use`](/api-reference/skybridge#use), typically on `/mcp`.
 
 - A valid token: the request proceeds, and handlers read it from `extra.http?.authInfo`.
 - A missing, invalid, or expired token: a 401 with a `WWW-Authenticate` header. A token missing a required scope: a 403.

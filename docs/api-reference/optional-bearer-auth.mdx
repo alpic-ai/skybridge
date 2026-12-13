@@ -45,7 +45,7 @@ type BearerAuthMiddlewareOptions = {
 
 ## Returns
 
-An [Express `RequestHandler`](https://expressjs.com/en/5x/guide/routing/) to pass to [`server.use`](/api-reference/mcp-server#use), typically on `/mcp`.
+An [Express `RequestHandler`](https://expressjs.com/en/5x/guide/routing/) to pass to [`app.use`](/api-reference/skybridge#use), typically on `/mcp`.
 
 - No `Authorization` header: the request proceeds with no `authInfo`.
 - A valid token: the request proceeds, and [handlers](/api-reference/register-tool#handler) read it from `extra.http?.authInfo`.
