@@ -47,6 +47,7 @@ const DOT_BY_STATUS = {
   starting: { variant: "warning", pulse: true },
   connected: { variant: "success", pulse: false },
   error: { variant: "destructive", pulse: false },
+  unavailable: { variant: "muted", pulse: false },
 } as const satisfies Record<string, StatusDotVariantProps>;
 
 const HOVER_CLOSE_DELAY_MS = 120;
@@ -152,7 +153,9 @@ function TunnelLinkButton({
       setPendingOpen(false);
     } else if (
       pendingOpen &&
-      (state.status === "error" || state.status === "idle")
+      (state.status === "error" ||
+        state.status === "idle" ||
+        state.status === "unavailable")
     ) {
       setPendingOpen(false);
     }
@@ -168,7 +171,8 @@ function TunnelLinkButton({
   };
 
   const isLaunching = pendingOpen;
-  const isDisabled = !url && state.status === "starting";
+  const isUnavailable = state.status === "unavailable";
+  const isDisabled = !url && (state.status === "starting" || isUnavailable);
 
   return (
     <HoverPopover
@@ -198,9 +202,11 @@ function TunnelLinkButton({
         </p>
       ) : (
         <p className="text-sm text-muted-foreground text-center">
-          {isLaunching
-            ? `Starting the tunnel, ${label} will open shortly…`
-            : `Click to start the tunnel and open ${label}.`}
+          {isUnavailable
+            ? `${label} is available on localhost only.`
+            : isLaunching
+              ? `Starting the tunnel, ${label} will open shortly…`
+              : `Click to start the tunnel and open ${label}.`}
         </p>
       )}
     </HoverPopover>
@@ -287,6 +293,7 @@ export function DeployButton() {
     deploying ||
     gitGated ||
     status.state === "loading" ||
+    status.state === "unavailable" ||
     status.state === "noTeam" ||
     status.state === "error";
 
@@ -433,6 +440,12 @@ function DeployPopoverContent({
   switch (status.state) {
     case "loading":
       return <p className="text-sm text-muted-foreground">Checking Alpic…</p>;
+    case "unavailable":
+      return (
+        <p className="text-sm text-muted-foreground">
+          Deploy is available on localhost only.
+        </p>
+      );
     case "signedOut":
       return (
         <div className="space-y-2">
@@ -671,6 +684,7 @@ export function TunnelButton() {
   const { copied, copy } = useCopyToClipboard();
 
   const mcpUrl = state.status === "connected" ? `${state.url}/mcp` : null;
+  const unavailable = state.status === "unavailable";
   const onClick = mcpUrl
     ? () => copy(mcpUrl)
     : state.status === "starting"
@@ -684,7 +698,12 @@ export function TunnelButton() {
         state.status === "starting" && "animate-pulse w-60",
       )}
       trigger={
-        <Button variant="secondary" onClick={onClick}>
+        <Button
+          variant="secondary"
+          aria-disabled={unavailable}
+          className={cn(unavailable && "opacity-50 cursor-not-allowed")}
+          onClick={unavailable ? undefined : onClick}
+        >
           <StatusDot
             className="size-2"
             {...DOT_BY_STATUS[state.status]}
@@ -715,6 +734,11 @@ export function TunnelButton() {
         <StartingContent message={state.message} />
       )}
       {state.status === "connected" && <ConnectedContent onStop={stop} />}
+      {unavailable && (
+        <p className="text-sm text-muted-foreground">
+          The tunnel is available on localhost only.
+        </p>
+      )}
     </HoverPopover>
   );
 }

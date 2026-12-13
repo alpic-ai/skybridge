@@ -10,10 +10,10 @@ export type TunnelControlServer = {
 
 export async function startTunnelControlServer(
   getPort: () => number,
-  options?: { spawn?: SpawnFn },
+  options: { token: string; spawn?: SpawnFn },
 ): Promise<TunnelControlServer> {
-  const manager = new TunnelManager({ getPort, spawn: options?.spawn });
-  const server = http.createServer(createTunnelHandler(manager));
+  const manager = new TunnelManager({ getPort, spawn: options.spawn });
+  const server = http.createServer(createTunnelHandler(manager, options.token));
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", () => {

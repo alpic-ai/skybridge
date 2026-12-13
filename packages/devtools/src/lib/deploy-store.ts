@@ -1,6 +1,11 @@
 import { useEffect } from "react";
 import { z } from "zod";
 import { create } from "zustand";
+import {
+  controlTokenHeaders,
+  getControlToken,
+  withControlToken,
+} from "@/lib/control-token.js";
 
 const teamSchema = z.object({ id: z.string(), name: z.string() });
 
@@ -33,7 +38,12 @@ const statusSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("error"), message: z.string() }),
 ]);
 
-export type DeployStatus = { state: "loading" } | z.infer<typeof statusSchema>;
+export type DeployStatus =
+  | { state: "loading" }
+  // The dev server refused the control routes (DevTools not opened on
+  // localhost): deploy is disabled, nothing is retried.
+  | { state: "unavailable" }
+  | z.infer<typeof statusSchema>;
 
 const progressSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("idle") }),
@@ -71,19 +81,34 @@ type DeployStore = {
 };
 
 const DEPLOY_PATH = "/__skybridge/deploy";
+const UNAVAILABLE_MESSAGE = "Deploy is available on localhost only.";
+
+const markUnavailable = () => {
+  useDeployStore.setState({ status: { state: "unavailable" } });
+};
 
 async function postJson(
   path: string,
   body?: unknown,
   fallback = "Request failed",
 ): Promise<void> {
+  const token = getControlToken();
+  if (!token) {
+    markUnavailable();
+    throw new Error(UNAVAILABLE_MESSAGE);
+  }
   const res = await fetch(path, {
     method: "POST",
-    ...(body !== undefined && {
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }),
+    headers: {
+      ...controlTokenHeaders(token),
+      ...(body !== undefined && { "Content-Type": "application/json" }),
+    },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
   });
+  if (res.status === 403) {
+    markUnavailable();
+    throw new Error(UNAVAILABLE_MESSAGE);
+  }
   if (!res.ok) {
     const { message } = (await res.json().catch(() => ({}))) as {
       message?: string;
@@ -103,8 +128,19 @@ export const useDeployStore = create<DeployStore>()((set, get) => ({
   progress: { status: "idle" },
 
   async refreshStatus() {
+    const token = getControlToken();
+    if (!token) {
+      markUnavailable();
+      return;
+    }
     try {
-      const res = await fetch(`${DEPLOY_PATH}/status`);
+      const res = await fetch(`${DEPLOY_PATH}/status`, {
+        headers: controlTokenHeaders(token),
+      });
+      if (res.status === 403) {
+        markUnavailable();
+        return;
+      }
       const parsed = statusSchema.safeParse(await res.json());
       set({
         status: parsed.success
@@ -148,7 +184,13 @@ export const useDeployStore = create<DeployStore>()((set, get) => ({
   },
 
   connect() {
-    const source = new EventSource(`${DEPLOY_PATH}/events`);
+    const token = getControlToken();
+    if (!token) {
+      return () => {};
+    }
+    const source = new EventSource(
+      withControlToken(`${DEPLOY_PATH}/events`, token),
+    );
 
     source.addEventListener("state", (event) => {
       try {

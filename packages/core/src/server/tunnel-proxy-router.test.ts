@@ -1,6 +1,8 @@
+// @vitest-environment node
 import { EventEmitter } from "node:events";
 import http from "node:http";
 import { Readable } from "node:stream";
+import { createControlGuard } from "@skybridge/devtools";
 import express from "express";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { startTunnelControlServer } from "../cli/tunnel-control-server.js";
@@ -39,9 +41,17 @@ afterEach(async () => {
   }
 });
 
+const TOKEN = "test-control-token";
+const AUTH = { "x-skybridge-token": TOKEN };
+
 async function startProxy(controlPort: number) {
   const app = express();
-  app.use(createTunnelProxyRouter(controlPort));
+  app.use(
+    createTunnelProxyRouter(controlPort, {
+      token: TOKEN,
+      guard: createControlGuard(TOKEN),
+    }),
+  );
   const { port, server } = await listen(app);
   cleanups.push(
     () =>
@@ -56,6 +66,7 @@ async function startProxy(controlPort: number) {
 async function startControl() {
   const child = makeFakeChild();
   const control = await startTunnelControlServer(() => 3000, {
+    token: TOKEN,
     spawn: () => child,
   });
   cleanups.push(() => control.close());
@@ -70,6 +81,7 @@ describe("createTunnelProxyRouter", () => {
 
       const res = await fetch(`http://127.0.0.1:${port}/__skybridge/tunnel`, {
         method: "POST",
+        headers: AUTH,
       });
 
       expect(res.status).toBe(200);
@@ -94,6 +106,7 @@ describe("createTunnelProxyRouter", () => {
 
       const res = await fetch(`http://127.0.0.1:${port}/__skybridge/tunnel`, {
         method: "POST",
+        headers: AUTH,
       });
       expect(res.status).toBe(502);
       const body = (await res.json()) as { status: string; message: string };
@@ -110,10 +123,12 @@ describe("createTunnelProxyRouter", () => {
       // First start the tunnel so DELETE has something to stop.
       await fetch(`http://127.0.0.1:${port}/__skybridge/tunnel`, {
         method: "POST",
+        headers: AUTH,
       });
 
       const res = await fetch(`http://127.0.0.1:${port}/__skybridge/tunnel`, {
         method: "DELETE",
+        headers: AUTH,
       });
 
       expect(res.status).toBe(200);
@@ -133,6 +148,7 @@ describe("createTunnelProxyRouter", () => {
 
       const res = await fetch(`http://127.0.0.1:${port}/__skybridge/tunnel`, {
         method: "DELETE",
+        headers: AUTH,
       });
       expect(res.status).toBe(502);
     });
@@ -147,6 +163,7 @@ describe("createTunnelProxyRouter", () => {
       // deterministic.
       await fetch(`http://127.0.0.1:${port}/__skybridge/tunnel`, {
         method: "POST",
+        headers: AUTH,
       });
       child.stdout.emit(
         "data",
@@ -157,6 +174,9 @@ describe("createTunnelProxyRouter", () => {
 
       const res = await fetch(
         `http://127.0.0.1:${port}/__skybridge/tunnel/events`,
+        {
+          headers: AUTH,
+        },
       );
 
       expect(res.status).toBe(200);
@@ -184,10 +204,14 @@ describe("createTunnelProxyRouter", () => {
 
       await fetch(`http://127.0.0.1:${port}/__skybridge/tunnel`, {
         method: "POST",
+        headers: AUTH,
       });
 
       const res = await fetch(
         `http://127.0.0.1:${port}/__skybridge/tunnel/events`,
+        {
+          headers: AUTH,
+        },
       );
       const body = res.body;
       if (!body) {
@@ -239,6 +263,9 @@ describe("createTunnelProxyRouter", () => {
 
       const res = await fetch(
         `http://127.0.0.1:${port}/__skybridge/tunnel/events`,
+        {
+          headers: AUTH,
+        },
       );
       expect(res.status).toBe(502);
       const body = (await res.json()) as { status: string };
@@ -251,6 +278,7 @@ describe("createTunnelProxyRouter", () => {
 
       await fetch(`http://127.0.0.1:${port}/__skybridge/tunnel`, {
         method: "POST",
+        headers: AUTH,
       });
 
       // Snapshot the manager's listener counts before the SSE subscription so
@@ -260,6 +288,9 @@ describe("createTunnelProxyRouter", () => {
 
       const res = await fetch(
         `http://127.0.0.1:${port}/__skybridge/tunnel/events`,
+        {
+          headers: AUTH,
+        },
       );
       const body = res.body;
       if (!body) {
@@ -305,6 +336,39 @@ describe("createTunnelProxyRouter", () => {
       expect(control.manager.listenerCount("activity")).toBe(
         baseActivityListeners,
       );
+    });
+  });
+
+  describe("control guard", () => {
+    it("403s without a token and never reaches the control server", async () => {
+      const { control } = await startControl();
+      const { port } = await startProxy(control.port);
+      const res = await fetch(`http://127.0.0.1:${port}/__skybridge/tunnel`, {
+        method: "POST",
+      });
+      expect(res.status).toBe(403);
+      expect(control.manager.getState().status).toBe("idle");
+    });
+
+    it("forwards the token to the control server", async () => {
+      const seen: (string | string[] | undefined)[] = [];
+      const { port: upstreamPort, server: upstream } = await listen(
+        (req, res) => {
+          seen.push(req.headers["x-skybridge-token"]);
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end('{"status":"idle"}');
+        },
+      );
+      cleanups.push(
+        () => new Promise<void>((resolve) => upstream.close(() => resolve())),
+      );
+      const { port } = await startProxy(upstreamPort);
+
+      await fetch(`http://127.0.0.1:${port}/__skybridge/tunnel`, {
+        method: "DELETE",
+        headers: AUTH,
+      });
+      expect(seen).toEqual([TOKEN]);
     });
   });
 });

@@ -3,6 +3,7 @@ import {
   DEVTOOLS_AUTH_PORT,
   DEVTOOLS_MIXED_AUTH_PORT,
   DEVTOOLS_PORT,
+  E2E_CONTROL_TOKEN,
   FIXTURE_AUTH_PORT,
   FIXTURE_MIXED_AUTH_PORT,
   FIXTURE_PORT,
@@ -24,6 +25,7 @@ const devtools = (port: number, fixturePort: number) => ({
   reuseExistingServer: !process.env.CI,
   env: {
     VITE_MCP_SERVER_URL: `http://localhost:${fixturePort}/mcp`,
+    VITE_SKYBRIDGE_CONTROL_TOKEN: E2E_CONTROL_TOKEN,
     DEVTOOLS_VITE_CACHE_DIR: `node_modules/.vite-e2e-${port}`,
   },
   stdout: "pipe" as const,

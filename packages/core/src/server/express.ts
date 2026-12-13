@@ -121,22 +121,36 @@ export async function createApp({
   // Read `process.env.NODE_ENV` inline: wrangler/esbuild only substitute the literal expression,
   // so a local const would defeat dead-code elimination of the dev-only imports below.
   if (process.env.NODE_ENV !== "production") {
-    const { devtoolsStaticServer } = await import("@skybridge/devtools");
-    app.use(await devtoolsStaticServer());
-    const { viewsDevServer } = await import("./viewsDevServer.js");
-    app.use(await viewsDevServer(httpServer));
+    // Guards the dev-server control routes. Set by `skybridge dev`, which
+    // also calls them; generated here when the server runs on its own.
+    const { generateControlToken } = await import("../cli/control-token.js");
+    const controlToken =
+      process.env.__SKYBRIDGE_CONTROL_TOKEN || generateControlToken();
 
+    const devtools = await import("@skybridge/devtools");
+    app.use(await devtools.devtoolsStaticServer({ controlToken }));
+
+    // Mounted before viewsDevServer so its cors() never applies to the
+    // tunnel control routes.
     const controlPort = parseControlPort(process.env.__TUNNEL_CONTROL_PORT);
     if (controlPort !== null) {
       const { createTunnelProxyRouter } = await import(
         "./tunnel-proxy-router.js"
       );
-      app.use(createTunnelProxyRouter(controlPort));
+      app.use(
+        createTunnelProxyRouter(controlPort, {
+          token: controlToken,
+          guard: devtools.createControlGuard(controlToken),
+        }),
+      );
     } else if (process.env.__TUNNEL_CONTROL_PORT !== undefined) {
       console.warn(
         `Ignoring invalid __TUNNEL_CONTROL_PORT=${process.env.__TUNNEL_CONTROL_PORT}`,
       );
     }
+
+    const { viewsDevServer } = await import("./viewsDevServer.js");
+    app.use(await viewsDevServer(httpServer));
   } else {
     const assetsPath = path.join(process.cwd(), "dist", "assets");
 

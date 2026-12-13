@@ -7,3 +7,7 @@ export const DEVTOOLS_MIXED_AUTH_PORT = 5175;
 
 export const DEVTOOLS_AUTH_URL = `http://localhost:${DEVTOOLS_AUTH_PORT}`;
 export const DEVTOOLS_MIXED_AUTH_URL = `http://localhost:${DEVTOOLS_MIXED_AUTH_PORT}`;
+
+// The e2e DevTools run on Vite's dev server, which has no injected token:
+// they use the dev-only VITE_SKYBRIDGE_CONTROL_TOKEN fallback instead.
+export const E2E_CONTROL_TOKEN = "e2e-control-token";

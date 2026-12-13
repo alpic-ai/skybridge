@@ -3,6 +3,7 @@ import type { Alpic } from "@alpic-ai/sdk";
 import express from "express";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDeployRouter } from "./deploy-router.js";
+import { devtoolsStaticServer } from "./devtoolsStaticServer.js";
 
 const mock = vi.hoisted(() => ({ alpic: {} as Record<string, unknown> }));
 vi.mock("./alpic-sdk.js", () => ({ alpic: mock.alpic }));
@@ -144,5 +145,27 @@ describe("deploy-router POST /project", () => {
       teamName: "Globex",
       runtime: "node24",
     });
+  });
+});
+
+describe("deploy-router behind devtoolsStaticServer", () => {
+  it("is only reachable with the control token", async () => {
+    const alpic = fakeAlpic({ whoami: { method: "unauthenticated" } });
+    Object.assign(mock.alpic, alpic);
+    const app = express();
+    app.use(await devtoolsStaticServer({ controlToken: "test-control-token" }));
+    const server = http.createServer(app);
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    cleanups.push(() => new Promise<void>((r) => server.close(() => r())));
+    const { port } = server.address() as { port: number };
+    const url = `http://127.0.0.1:${port}/__skybridge/deploy/status`;
+
+    expect((await fetch(url)).status).toBe(403);
+    expect(alpic.whoami).not.toHaveBeenCalled();
+
+    const res = await fetch(url, {
+      headers: { "x-skybridge-token": "test-control-token" },
+    });
+    expect(await res.json()).toEqual({ state: "signedOut" });
   });
 });

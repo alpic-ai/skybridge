@@ -29,13 +29,16 @@ async function listen(handler: http.RequestListener) {
   return { port, server };
 }
 
+const TOKEN = "test-control-token";
+const AUTH = { "x-skybridge-token": TOKEN };
+
 async function listenWithHandler() {
   const child = makeFakeChild();
   const manager = new TunnelManager({
     getPort: () => 3000,
     spawn: () => child,
   });
-  const { port, server } = await listen(createTunnelHandler(manager));
+  const { port, server } = await listen(createTunnelHandler(manager, TOKEN));
   openServer = server;
   return { port, child, manager };
 }
@@ -46,6 +49,7 @@ describe("createTunnelHandler", () => {
 
     const res = await fetch(`http://localhost:${port}/__skybridge/tunnel`, {
       method: "POST",
+      headers: AUTH,
     });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
@@ -61,9 +65,11 @@ describe("createTunnelHandler", () => {
 
     await fetch(`http://localhost:${port}/__skybridge/tunnel`, {
       method: "POST",
+      headers: AUTH,
     });
     await fetch(`http://localhost:${port}/__skybridge/tunnel`, {
       method: "POST",
+      headers: AUTH,
     });
 
     expect(startSpy).toHaveBeenCalledTimes(2);
@@ -74,10 +80,12 @@ describe("createTunnelHandler", () => {
     const { port, child } = await listenWithHandler();
     await fetch(`http://localhost:${port}/__skybridge/tunnel`, {
       method: "POST",
+      headers: AUTH,
     });
 
     const res = await fetch(`http://localhost:${port}/__skybridge/tunnel`, {
       method: "DELETE",
+      headers: AUTH,
     });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "idle" });
@@ -88,6 +96,7 @@ describe("createTunnelHandler", () => {
     const { port, child } = await listenWithHandler();
     await fetch(`http://localhost:${port}/__skybridge/tunnel`, {
       method: "POST",
+      headers: AUTH,
     });
     child.stdout.emit(
       "data",
@@ -98,6 +107,9 @@ describe("createTunnelHandler", () => {
 
     const res = await fetch(
       `http://localhost:${port}/__skybridge/tunnel/events`,
+      {
+        headers: AUTH,
+      },
     );
     expect(res.headers.get("content-type")).toMatch(/text\/event-stream/);
     expect(res.body).toBeTruthy();
@@ -117,12 +129,16 @@ describe("createTunnelHandler", () => {
     const { port, child } = await listenWithHandler();
     await fetch(`http://localhost:${port}/__skybridge/tunnel`, {
       method: "POST",
+      headers: AUTH,
     });
     child.stderr.emit("data", Buffer.from("boom: tunnel auth failed\n"));
     child.emit("close", 1);
 
     const res = await fetch(
       `http://localhost:${port}/__skybridge/tunnel/events`,
+      {
+        headers: AUTH,
+      },
     );
     expect(res.headers.get("content-type")).toMatch(/text\/event-stream/);
     expect(res.body).toBeTruthy();
@@ -136,5 +152,28 @@ describe("createTunnelHandler", () => {
     expect(chunk).toContain("boom: tunnel auth failed");
 
     await reader.cancel();
+  });
+
+  it("rejects requests without the control token", async () => {
+    const { port, manager } = await listenWithHandler();
+    const startSpy = vi.spyOn(manager, "start");
+
+    const attempts: Record<string, string>[] = [
+      {},
+      { "x-skybridge-token": "wrong" },
+    ];
+    for (const headers of attempts) {
+      const post = await fetch(`http://localhost:${port}/__skybridge/tunnel`, {
+        method: "POST",
+        headers,
+      });
+      expect(post.status).toBe(403);
+      const events = await fetch(
+        `http://localhost:${port}/__skybridge/tunnel/events`,
+        { headers },
+      );
+      expect(events.status).toBe(403);
+    }
+    expect(startSpy).not.toHaveBeenCalled();
   });
 });

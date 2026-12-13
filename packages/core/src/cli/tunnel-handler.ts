@@ -1,8 +1,15 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { CONTROL_TOKEN_HEADER, controlTokenMatches } from "./control-token.js";
 import type { TunnelActivity, TunnelManager, TunnelState } from "./tunnel.js";
 
-export function createTunnelHandler(manager: TunnelManager) {
+export function createTunnelHandler(manager: TunnelManager, token: string) {
   return (req: IncomingMessage, res: ServerResponse): void => {
+    // The server only listens on 127.0.0.1, but any local browser page can
+    // still send it simple requests: require the per-process token.
+    if (!controlTokenMatches(token, req.headers[CONTROL_TOKEN_HEADER])) {
+      sendJson(res, 403, { message: "Forbidden" });
+      return;
+    }
     if (req.url === "/__skybridge/tunnel" && req.method === "POST") {
       manager.start();
       sendJson(res, 200, manager.getState());

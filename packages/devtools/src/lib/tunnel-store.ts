@@ -1,12 +1,20 @@
 import { useEffect } from "react";
 import { z } from "zod";
 import { create } from "zustand";
+import {
+  controlTokenHeaders,
+  getControlToken,
+  withControlToken,
+} from "@/lib/control-token.js";
 
 const tunnelStateSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("idle") }),
   z.object({ status: z.literal("starting"), message: z.string() }),
   z.object({ status: z.literal("connected"), url: z.string() }),
   z.object({ status: z.literal("error"), message: z.string() }),
+  // The dev server refused the control routes (DevTools not opened on
+  // localhost): the tunnel controls are disabled, nothing is retried.
+  z.object({ status: z.literal("unavailable") }),
 ]);
 
 export type TunnelState = z.infer<typeof tunnelStateSchema>;
@@ -24,15 +32,29 @@ export const useTunnelStore = create<TunnelStore>()((set, get) => ({
   state: { status: "idle" },
 
   async start() {
+    const { status } = get().state;
     if (
-      get().state.status === "starting" ||
-      get().state.status === "connected"
+      status === "starting" ||
+      status === "connected" ||
+      status === "unavailable"
     ) {
+      return;
+    }
+    const token = getControlToken();
+    if (!token) {
+      set({ state: { status: "unavailable" } });
       return;
     }
     set({ state: { status: "starting", message: "Starting tunnel…" } });
     try {
-      const res = await fetch(TUNNEL_PATH, { method: "POST" });
+      const res = await fetch(TUNNEL_PATH, {
+        method: "POST",
+        headers: controlTokenHeaders(token),
+      });
+      if (res.status === 403) {
+        set({ state: { status: "unavailable" } });
+        return;
+      }
       if (!res.ok) {
         throw new Error(`Tunnel start failed (${res.status})`);
       }
@@ -50,15 +72,29 @@ export const useTunnelStore = create<TunnelStore>()((set, get) => ({
   },
 
   async stop() {
+    const token = getControlToken();
+    if (!token) {
+      return;
+    }
     try {
-      await fetch(TUNNEL_PATH, { method: "DELETE" });
+      await fetch(TUNNEL_PATH, {
+        method: "DELETE",
+        headers: controlTokenHeaders(token),
+      });
     } catch {
       // ignore — SSE will reconcile state
     }
   },
 
   connect() {
-    const source = new EventSource(`${TUNNEL_PATH}/events`);
+    const token = getControlToken();
+    if (!token) {
+      set({ state: { status: "unavailable" } });
+      return () => {};
+    }
+    const source = new EventSource(
+      withControlToken(`${TUNNEL_PATH}/events`, token),
+    );
 
     source.addEventListener("state", (event) => {
       if (!(event instanceof MessageEvent)) {
@@ -75,7 +111,10 @@ export const useTunnelStore = create<TunnelStore>()((set, get) => ({
     });
 
     source.addEventListener("error", () => {
-      if (source.readyState === EventSource.CLOSED) {
+      if (
+        source.readyState === EventSource.CLOSED &&
+        get().state.status !== "unavailable"
+      ) {
         set({
           state: {
             status: "error",

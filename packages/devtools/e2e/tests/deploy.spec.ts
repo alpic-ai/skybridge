@@ -1,6 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
+import { E2E_CONTROL_TOKEN } from "../fixtures/ports.js";
 
 const TEAM = { id: "t1", name: "Acme" };
+// The SSE URL carries ?token= (EventSource cannot send headers).
+const DEPLOY_EVENTS = /\/__skybridge\/deploy\/events(\?|$)/;
 
 async function mockDeploy(
   page: Page,
@@ -10,10 +13,13 @@ async function mockDeploy(
     onStatus?: () => unknown;
   },
 ) {
-  await page.route("**/__skybridge/deploy/events", (route) =>
+  // A fulfilled body closes the stream, unlike the real server's. Hold off
+  // EventSource's ~3s auto-reconnect, whose replayed frame would otherwise
+  // reset client-side state (e.g. the optimistic "deploying") mid-test.
+  await page.route(DEPLOY_EVENTS, (route) =>
     route.fulfill({
       contentType: "text/event-stream",
-      body: `event: state\ndata: ${JSON.stringify(opts.progress ?? { status: "idle" })}\n\n`,
+      body: `retry: 600000\nevent: state\ndata: ${JSON.stringify(opts.progress ?? { status: "idle" })}\n\n`,
     }),
   );
   await page.route("**/__skybridge/deploy/status", (route) =>
@@ -37,6 +43,46 @@ async function hoverDeployPopover(page: Page) {
 }
 
 test.describe("deploy button", () => {
+  test("sends the control token on fetches and the SSE URL", async ({
+    page,
+  }) => {
+    const statusToken = page.waitForRequest("**/__skybridge/deploy/status");
+    const eventsUrl = page.waitForRequest(DEPLOY_EVENTS);
+    await mockDeploy(page, { status: { state: "signedOut" } });
+    await page.goto("/");
+
+    expect(await (await statusToken).headerValue("x-skybridge-token")).toBe(
+      E2E_CONTROL_TOKEN,
+    );
+    expect(new URL((await eventsUrl).url()).searchParams.get("token")).toBe(
+      E2E_CONTROL_TOKEN,
+    );
+  });
+
+  test("control routes refused → deploy disabled, localhost-only note", async ({
+    page,
+  }) => {
+    let statusCalls = 0;
+    await page.route(DEPLOY_EVENTS, (route) =>
+      route.fulfill({ status: 403, json: { message: "forbidden" } }),
+    );
+    await page.route("**/__skybridge/deploy/status", (route) => {
+      statusCalls += 1;
+      return route.fulfill({ status: 403, json: { message: "forbidden" } });
+    });
+    await page.goto("/");
+
+    await expect(deployTrigger(page)).toHaveAttribute("aria-disabled", "true");
+    await hoverDeployPopover(page);
+    await expect(
+      page.getByText(/deploy is available on localhost only/i),
+    ).toBeVisible();
+    // No retry loop: no further status requests once refused.
+    const callsAfterRefusal = statusCalls;
+    await page.waitForTimeout(1_500);
+    expect(statusCalls).toBe(callsAfterRefusal);
+  });
+
   test("signed out → sign-in gate triggers login then re-resolves", async ({
     page,
   }) => {

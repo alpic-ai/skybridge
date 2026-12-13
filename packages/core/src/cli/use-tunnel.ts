@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CONTROL_TOKEN_HEADER } from "./control-token.js";
 import type { PushMessage } from "./use-messages.js";
 
 export type TunnelState =
@@ -17,6 +18,7 @@ const POST_RETRY_DELAY_MS = 250;
 
 export function useTunnel(
   port: number | null,
+  controlToken: string,
   pushMessage: PushMessage,
   verbose: boolean,
   autoStart: boolean,
@@ -64,7 +66,10 @@ export function useTunnel(
     const consumeSse = async () => {
       const res = await fetch(`${baseUrl}/__skybridge/tunnel/events`, {
         signal: controller.signal,
-        headers: { Accept: "text/event-stream" },
+        headers: {
+          Accept: "text/event-stream",
+          [CONTROL_TOKEN_HEADER]: controlToken,
+        },
       });
       if (!res.ok || !res.body) {
         throw new Error(`SSE connection failed (${res.status})`);
@@ -114,6 +119,7 @@ export function useTunnel(
           const res = await fetch(`${baseUrl}/__skybridge/tunnel`, {
             method: "POST",
             signal: controller.signal,
+            headers: { [CONTROL_TOKEN_HEADER]: controlToken },
           });
           if (res.ok) {
             return;
@@ -156,7 +162,7 @@ export function useTunnel(
       cancelled = true;
       controller.abort();
     };
-  }, [port, pushMessage, verbose, autoStart]);
+  }, [port, controlToken, pushMessage, verbose, autoStart]);
 
   return state;
 }

@@ -1,5 +1,6 @@
 import { Command, Flags } from "@oclif/core";
 import { Box, render, Text } from "ink";
+import { generateControlToken } from "../cli/control-token.js";
 import { resolvePort } from "../cli/detect-port.js";
 import { Header } from "../cli/header.js";
 import { resolveSkybridgeConfig } from "../cli/resolve-skybridge-config.js";
@@ -64,16 +65,22 @@ export default class Dev extends Command {
       this.warn(envWarning);
     }
 
+    // Shared by the cli, the dev server and its control routes. Reuses a
+    // pinned value so the DevTools dev workflow can set the same token.
+    const controlToken =
+      process.env.__SKYBRIDGE_CONTROL_TOKEN || generateControlToken();
+
     const {
       port: controlPort,
       manager: tunnelManager,
       close: closeTunnelControl,
-    } = await startTunnelControlServer(() => port);
+    } = await startTunnelControlServer(() => port, { token: controlToken });
 
     const env = {
       ...process.env,
       __PORT: String(port),
       __TUNNEL_CONTROL_PORT: String(controlPort),
+      __SKYBRIDGE_CONTROL_TOKEN: controlToken,
     };
 
     if (flags.plain) {
@@ -112,6 +119,7 @@ export default class Dev extends Command {
       useOpenBrowser(port, flags.open);
       const tunnelState = useTunnel(
         port,
+        controlToken,
         pushMessage,
         flags.verbose,
         flags.tunnel,

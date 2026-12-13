@@ -1,20 +1,34 @@
-import express, { type Router } from "express";
+import express, { type RequestHandler, type Router } from "express";
+import { CONTROL_TOKEN_HEADER } from "../cli/control-token.js";
 
 /**
  * Builds an Express router that forwards `/__skybridge/tunnel` (POST/DELETE)
  * and `/__skybridge/tunnel/events` (GET, SSE) to the cli's loopback control
  * server. The `/__skybridge/` prefix avoids colliding with user-defined routes.
+ *
+ * Every request first goes through `guard` (local Host + control token), and
+ * the token is forwarded to the control server, which checks it too. Mount
+ * this router before any CORS middleware.
  */
-export function createTunnelProxyRouter(controlPort: number): Router {
+export function createTunnelProxyRouter(
+  controlPort: number,
+  { token, guard }: { token: string; guard: RequestHandler },
+): Router {
   const router = express.Router();
   const upstream = `http://127.0.0.1:${controlPort}/__skybridge/tunnel`;
+  const upstreamHeaders = { [CONTROL_TOKEN_HEADER]: token };
+
+  router.use("/__skybridge/tunnel", guard);
 
   const forwardJson = async (
     method: "POST" | "DELETE",
     res: express.Response,
   ): Promise<void> => {
     try {
-      const upstreamRes = await fetch(upstream, { method });
+      const upstreamRes = await fetch(upstream, {
+        method,
+        headers: upstreamHeaders,
+      });
       const body = await upstreamRes.text();
       res
         .status(upstreamRes.status)
@@ -48,6 +62,7 @@ export function createTunnelProxyRouter(controlPort: number): Router {
     try {
       upstreamRes = await fetch(`${upstream}/events`, {
         signal: controller.signal,
+        headers: upstreamHeaders,
       });
     } catch (err) {
       req.off("close", onClose);

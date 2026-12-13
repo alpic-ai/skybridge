@@ -1,3 +1,4 @@
+// @vitest-environment node
 import http from "node:http";
 import {
   Client,
@@ -7,17 +8,20 @@ import type { ErrorRequestHandler, RequestHandler } from "express";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Skybridge } from "./app.js";
 
-vi.mock("@skybridge/devtools", () => ({
+vi.mock("@skybridge/devtools", async (importOriginal) => ({
   devtoolsStaticServer: () =>
     ((_req: unknown, _res: unknown, next: () => void) =>
       next()) as RequestHandler,
+  createControlGuard: (
+    await importOriginal<typeof import("@skybridge/devtools")>()
+  ).createControlGuard,
 }));
 
-vi.mock("./viewsDevServer.js", () => ({
-  viewsDevServer: (_httpServer: unknown) =>
-    ((_req: unknown, _res: unknown, next: () => void) =>
-      next()) as RequestHandler,
-}));
+// Like the real viewsDevServer, answer every path with a wildcard cors().
+vi.mock("./viewsDevServer.js", async () => {
+  const { default: cors } = await import("cors");
+  return { viewsDevServer: (_httpServer: unknown) => cors() };
+});
 
 async function listen(app: Parameters<typeof http.createServer>[1]) {
   const server = http.createServer(app);
@@ -672,7 +676,7 @@ describe("createApp Vercel mode", () => {
 });
 
 describe("createApp tunnel routes", () => {
-  it("proxies POST /__skybridge/tunnel to the cli control server in dev mode", async () => {
+  it("guards and proxies /__skybridge/tunnel in dev mode, without CORS headers", async () => {
     // Stand up a fake control listener that returns a known JSON body.
     const control = http.createServer((_req, res) => {
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -689,7 +693,9 @@ describe("createApp tunnel routes", () => {
     const controlPort = controlAddr.port;
 
     const prev = process.env.__TUNNEL_CONTROL_PORT;
+    const prevToken = process.env.__SKYBRIDGE_CONTROL_TOKEN;
     process.env.__TUNNEL_CONTROL_PORT = String(controlPort);
+    process.env.__SKYBRIDGE_CONTROL_TOKEN = "test-control-token";
     try {
       const { createApp } = await import("./express.js");
       const app = new Skybridge({
@@ -702,16 +708,36 @@ describe("createApp tunnel routes", () => {
       const { port, server } = await listen(expressApp);
       openServer = server;
 
+      // Mounted ahead of viewsDevServer: neither the guard's 403 (preflight
+      // included) nor a proxied response carries its CORS headers.
+      const origin = "https://evil.example";
+      const preflight = await fetch(
+        `http://localhost:${port}/__skybridge/tunnel`,
+        {
+          method: "OPTIONS",
+          headers: { origin, "access-control-request-method": "POST" },
+        },
+      );
+      expect(preflight.status).toBe(403);
+      expect(preflight.headers.get("access-control-allow-origin")).toBeNull();
+
       const res = await fetch(`http://localhost:${port}/__skybridge/tunnel`, {
         method: "POST",
+        headers: { origin, "x-skybridge-token": "test-control-token" },
       });
       expect(res.status).toBe(200);
+      expect(res.headers.get("access-control-allow-origin")).toBeNull();
       expect(await res.json()).toEqual({ status: "idle" });
     } finally {
       if (prev === undefined) {
         delete process.env.__TUNNEL_CONTROL_PORT;
       } else {
         process.env.__TUNNEL_CONTROL_PORT = prev;
+      }
+      if (prevToken === undefined) {
+        delete process.env.__SKYBRIDGE_CONTROL_TOKEN;
+      } else {
+        process.env.__SKYBRIDGE_CONTROL_TOKEN = prevToken;
       }
       await new Promise<void>((resolve) => control.close(() => resolve()));
     }
