@@ -172,7 +172,7 @@ Type-safe hooks are generated using [generateHelpers](/api-reference/generate-he
 
 ## Open the Sandbox
 
-The iframe ships with a strict [Content Security Policy](https://developer.mozilla.org/fr/docs/Web/HTTP/Guides/CSP): your server's domain is allowed automatically, and everything else is blocked. If the view fetches from an external API or loads assets from the outside world, declare the domains on the view config, server side:
+The iframe ships with a strict [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP): your server's domain is allowed automatically, and everything else is blocked. If the view fetches from an external API or loads assets from the outside world, declare the domains on the view config, server side:
 
 ```ts server.ts highlight={8-11}
 server.registerTool(
