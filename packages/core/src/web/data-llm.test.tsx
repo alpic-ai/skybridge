@@ -76,6 +76,19 @@ describe("DataLLM", () => {
       expect(OpenaiMock.setWidgetState).not.toHaveBeenCalled();
     });
 
+    it("keeps children of a content-less grouping parent", () => {
+      render(
+        <DataLLM content={undefined}>
+          <DataLLM content="Sort: price" />
+          <DataLLM content="Page: 2" />
+        </DataLLM>,
+      );
+      const lastCall = OpenaiMock.setWidgetState.mock.calls.at(-1)?.[0];
+      expect(lastCall?.modelContent?.__view_context).toBe(
+        "- Sort: price\n- Page: 2",
+      );
+    });
+
     it("should register a node with content and call setViewState", () => {
       render(
         <DataLLM content="Test content">

@@ -100,7 +100,9 @@ export function DataLLM({ content, children }: DataLLMProps) {
   }, [id, parentId, content]);
 
   return (
-    <ParentIdContext.Provider value={id}>{children}</ParentIdContext.Provider>
+    <ParentIdContext.Provider value={content ? id : parentId}>
+      {children}
+    </ParentIdContext.Provider>
   );
 }
 
