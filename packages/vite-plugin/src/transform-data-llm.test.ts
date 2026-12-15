@@ -33,6 +33,19 @@ describe("data-llm plugin", () => {
     expect(result?.code).not.toContain("data-llm");
   });
 
+  it("should move the key attribute to the DataLLM wrapper", async () => {
+    const code = `
+      function List({ items }) {
+        return <ul>{items.map((i) => <li key={i.id} data-llm={i.name}>{i.name}</li>)}</ul>;
+      }
+    `;
+
+    const result = await transform(code, "test.tsx");
+
+    expect(result?.code).toContain("<DataLLM key={i.id} content={i.name}>");
+    expect(result?.code).toContain("<li>{i.name}</li>");
+  });
+
   it("should add import for DataLLM when not present", async () => {
     const code = `
       function Component() {
