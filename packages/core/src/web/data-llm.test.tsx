@@ -1,4 +1,5 @@
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
+import { useState } from "react";
 import {
   afterEach,
   beforeEach,
@@ -87,6 +88,67 @@ describe("DataLLM", () => {
       expect(lastCall?.modelContent?.__view_context).toBe(
         "- Sort: price\n- Page: 2",
       );
+    });
+
+    it("keeps the on-screen order after a keyed list is reordered", async () => {
+      const Item = ({ label }: { label: string }) => {
+        const [mountedAs] = useState(label);
+        return (
+          <DataLLM content={label}>
+            <span data-testid={label}>{mountedAs}</span>
+          </DataLLM>
+        );
+      };
+      const List = ({ items }: { items: string[] }) => (
+        <>
+          {items.map((item) => (
+            <Item key={item} label={item} />
+          ))}
+        </>
+      );
+      const lastContext = () =>
+        OpenaiMock.setWidgetState.mock.calls.at(-1)?.[0]?.modelContent
+          ?.__view_context;
+
+      const { rerender, getByTestId } = render(
+        <List items={["A", "B", "C"]} />,
+      );
+      await act(async () => {});
+      expect(lastContext()).toBe("- A\n- B\n- C");
+
+      rerender(<List items={["C", "B", "A"]} />);
+      await act(async () => {});
+      expect(lastContext()).toBe("- C\n- B\n- A");
+      // Keyed instances were moved, not remounted: their state is preserved.
+      expect(getByTestId("A").textContent).toBe("A");
+      expect(getByTestId("C").textContent).toBe("C");
+    });
+
+    it("does not move a node when only that node re-renders", async () => {
+      const Item = ({ label }: { label: string }) => {
+        const [text, setText] = useState(label);
+        return (
+          <DataLLM content={text}>
+            <button type="button" onClick={() => setText(`${label}!`)}>
+              {label}
+            </button>
+          </DataLLM>
+        );
+      };
+      const { getByText } = render(
+        <>
+          <Item label="A" />
+          <Item label="B" />
+          <Item label="C" />
+        </>,
+      );
+      await act(async () => {
+        getByText("A").click();
+      });
+      expect(
+        OpenaiMock.setWidgetState.mock.calls.at(-1)?.[0]?.modelContent
+          ?.__view_context,
+      ).toBe("- A!\n- B\n- C");
     });
 
     it("should register a node with content and call setViewState", () => {
