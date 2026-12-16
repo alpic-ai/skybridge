@@ -1,5 +1,5 @@
 import type { Theme } from "skybridge/web";
-import { PHONE_VIEWPORT } from "@/lib/utils.js";
+import { PHONE_VIEWPORT } from "./phone-viewport.js";
 
 const MOBILE_THREAD_MARGINS = 32;
 const MOBILE_CARD_BORDERS = 2;

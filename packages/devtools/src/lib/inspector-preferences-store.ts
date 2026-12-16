@@ -1,4 +1,5 @@
-import type { AppsSdkContext, RequestDisplayMode } from "skybridge/web";
+import { type HostName, isMobileDevice } from "@skybridge/renderer";
+import type { AppsSdkContext } from "skybridge/web";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -7,7 +8,7 @@ export type InspectorPreferences = Pick<
   "theme" | "locale" | "displayMode" | "maxHeight" | "safeArea" | "userAgent"
 >;
 
-export type PreviewClient = "chatgpt" | "claude";
+export type PreviewClient = HostName;
 
 type InspectorPreferencesStore = InspectorPreferences & {
   previewClient: PreviewClient | null;
@@ -79,27 +80,5 @@ export const getInspectorPreferences = (): InspectorPreferences => {
   return preferences;
 };
 
-export const isMobileDevice = (
-  userAgent: InspectorPreferences["userAgent"],
-): boolean => userAgent?.device?.type === "mobile";
-
 export const useIsMobile = (): boolean =>
   useInspectorPreferencesStore((s) => isMobileDevice(s.userAgent));
-
-export const resolveDisplayModeRequest = (
-  requested: RequestDisplayMode,
-  state: Pick<InspectorPreferences, "displayMode" | "userAgent"> & {
-    previewClient: PreviewClient | null;
-  },
-): RequestDisplayMode => {
-  if (requested !== "pip") {
-    return requested;
-  }
-  if (state.previewClient === "claude") {
-    return state.displayMode === "modal" ? "inline" : state.displayMode;
-  }
-  if (state.previewClient === "chatgpt" && isMobileDevice(state.userAgent)) {
-    return "fullscreen";
-  }
-  return requested;
-};

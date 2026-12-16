@@ -4,7 +4,7 @@
   "description": "Skybridge is a framework for building ChatGPT plugins and MCP Apps",
   "type": "module",
   "scripts": {
-    "prepare": "pnpm --filter @skybridge/devtools build:server && pnpm --filter skybridge build && pnpm --filter @skybridge/vite-plugin build && pnpm --filter @skybridge/test build",
+    "prepare": "pnpm --filter @skybridge/devtools build:server && pnpm --filter skybridge build && pnpm --filter @skybridge/vite-plugin build && pnpm --filter @skybridge/test build && pnpm --filter @skybridge/renderer build",
     "build": "pnpm --filter \"./packages/*\" build",
     "test": "pnpm -r --if-present test && pnpm test:skills",
     "format": "pnpm -r --if-present format",
@@ -36,6 +36,7 @@
       "@skybridge/vite-plugin": "workspace:*",
       "@skybridge/devtools": "workspace:*",
       "@skybridge/test": "workspace:*",
+      "@skybridge/renderer": "workspace:*",
       "@alpic-ai/ui>@radix-ui/react-accordion": "^1.2.17",
       "@alpic-ai/ui>@radix-ui/react-tooltip": "^1.2.13",
       "@mintlify/prebuild>js-yaml": "^4.1.1",
