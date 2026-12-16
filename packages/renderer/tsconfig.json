@@ -1,0 +1,10 @@
+{
+  "extends": "skybridge/tsconfig",
+  "compilerOptions": {
+    "types": [],
+    "declaration": true,
+    "declarationMap": true
+  },
+  "include": ["src/**/*"],
+  "exclude": ["src/**/*.test.ts"]
+}

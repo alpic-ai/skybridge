@@ -241,7 +241,6 @@ export const useCallTool = () => {
         input: args ?? {},
         response: undefined,
         durationMs: null,
-        openaiRef: null,
         openaiLogs: [
           {
             id: crypto.randomUUID(),
@@ -273,7 +272,6 @@ export const useCallTool = () => {
         input: args ?? {},
         response,
         durationMs,
-        openaiRef: null,
         openaiLogs: [
           ...(useStore.getState().tools[toolName]?.openaiLogs ?? []),
           {

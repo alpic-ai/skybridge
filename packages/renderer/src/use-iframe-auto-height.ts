@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { measureIframeHeight } from "@/lib/utils.js";
+import { measureIframeHeight } from "./iframe.js";
 
 export const useIframeAutoHeight = ({
   iframeRef,

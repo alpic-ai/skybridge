@@ -11,6 +11,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@alpic-ai/ui/components/popover";
+import { BlossomIcon, ClaudeLogomark } from "@skybridge/renderer";
 import {
   Braces,
   Check,
@@ -29,8 +30,6 @@ import {
 } from "lucide-react";
 import { type ComponentType, useRef, useState } from "react";
 import type { RequestDisplayMode } from "skybridge/web";
-import { BlossomIcon } from "@/components/layout/preview/chatgpt-icons.js";
-import { ClaudeLogomark } from "@/components/layout/preview/claude-icons.js";
 import { useInspectorPreferencesStore } from "@/lib/inspector-preferences-store.js";
 import { useSelectedToolName } from "@/lib/nuqs.js";
 import { useCallToolResult } from "@/lib/store.js";
