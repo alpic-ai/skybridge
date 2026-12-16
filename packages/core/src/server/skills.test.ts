@@ -46,11 +46,13 @@ describe("discoverSkills", () => {
       {
         uri: "skill://git-workflow/SKILL.md",
         digest: digestOf(skillMd),
+        size: Buffer.byteLength(skillMd, "utf8"),
         content: skillMd,
       },
       {
         uri: "skill://git-workflow/references/GUIDE.md",
         digest: digestOf("# Guide"),
+        size: Buffer.byteLength("# Guide", "utf8"),
         content: "# Guide",
       },
     ]);
@@ -191,14 +193,22 @@ describe("registerSkills", () => {
     registerSkills(on.server as any, manifest);
     const result = on.handlers.get("resources/directory/read")?.({
       uri: "skill://refunds/templates",
-    }) as { resources: { uri: string; name: string; mimeType: string }[] };
-    expect(result.resources).toEqual([
-      {
-        uri: "skill://refunds/templates/email.md",
-        name: "email.md",
-        mimeType: "text/markdown",
-      },
-    ]);
+    }) as {
+      resources: { uri: string; name: string; mimeType: string }[];
+      ttlMs: number;
+      cacheScope: string;
+    };
+    expect(result).toEqual({
+      resources: [
+        {
+          uri: "skill://refunds/templates/email.md",
+          name: "email.md",
+          mimeType: "text/markdown",
+        },
+      ],
+      ttlMs: 0,
+      cacheScope: "private",
+    });
   });
 
   it("lists a skill root and marks subdirectories as inode/directory", () => {
@@ -207,7 +217,11 @@ describe("registerSkills", () => {
     registerSkills(server as any, manifest);
     const result = handlers.get("resources/directory/read")?.({
       uri: "skill://refunds",
-    }) as { resources: { name: string; mimeType: string }[] };
+    }) as {
+      resources: { name: string; mimeType: string }[];
+      ttlMs: number;
+      cacheScope: string;
+    };
     expect(result.resources).toContainEqual({
       uri: "skill://refunds/templates",
       name: "templates",
@@ -218,6 +232,8 @@ describe("registerSkills", () => {
       name: "SKILL.md",
       mimeType: "text/markdown",
     });
+    expect(result.ttlMs).toBe(0);
+    expect(result.cacheScope).toBe("private");
   });
 
   it("lists entries with complete per-file resources via skills/list", () => {
@@ -231,14 +247,21 @@ describe("registerSkills", () => {
           uri: "skill://refunds/SKILL.md",
           frontmatter: { name: "refunds", description: "Process refunds" },
           resources: [
-            { uri: "skill://refunds/SKILL.md", digest: digestOf("# Refunds") },
+            {
+              uri: "skill://refunds/SKILL.md",
+              digest: digestOf("# Refunds"),
+              size: Buffer.byteLength("# Refunds", "utf8"),
+            },
             {
               uri: "skill://refunds/templates/email.md",
               digest: digestOf("Hi"),
+              size: Buffer.byteLength("Hi", "utf8"),
             },
           ],
         },
       ],
+      ttlMs: 0,
+      cacheScope: "private",
     });
   });
 
@@ -248,10 +271,17 @@ describe("registerSkills", () => {
     registerSkills(server as any, manifest);
     const get = handlers.get("skills/get");
     const result = get?.({ uri: "skill://refunds/SKILL.md" }) as {
-      skill: { uri: string; resources: unknown[] };
+      skill: { uri: string; resources: { size: number }[] };
+      ttlMs: number;
+      cacheScope: string;
     };
     expect(result.skill.uri).toBe("skill://refunds/SKILL.md");
     expect(result.skill.resources).toHaveLength(2);
+    expect(result.skill.resources[0]?.size).toBe(
+      Buffer.byteLength("# Refunds", "utf8"),
+    );
+    expect(result.ttlMs).toBe(0);
+    expect(result.cacheScope).toBe("private");
     expect(() => get?.({ uri: "skill://unknown/SKILL.md" })).toThrow(
       /Unknown skill/,
     );
