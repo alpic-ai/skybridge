@@ -5,8 +5,6 @@ import {
   type Host,
   type HostOptions,
   type HostSettings,
-  pushToolInput,
-  pushToolResult,
   type ToolData,
   type ViewUi,
 } from "./host.js";
@@ -44,6 +42,7 @@ export function AppView(props: AppViewProps) {
     toolInput,
     toolOutput,
     toolResponseMetadata,
+    widgetState,
     fill = false,
     width = "100%",
     maxContentHeight,
@@ -114,17 +113,13 @@ export function AppView(props: AppViewProps) {
   });
 
   useEffect(() => {
-    const iframe = iframeRef.current;
-    if (!iframe) {
-      return;
-    }
-    if (toolInput != null) {
-      pushToolInput(iframe, toolInput);
-    }
-    if (toolOutput != null || toolResponseMetadata != null) {
-      pushToolResult(iframe, { toolOutput, toolResponseMetadata });
-    }
-  }, [toolInput, toolOutput, toolResponseMetadata]);
+    hostRef.current?.setToolData({
+      toolInput,
+      toolOutput,
+      toolResponseMetadata,
+      widgetState,
+    });
+  }, [toolInput, toolOutput, toolResponseMetadata, widgetState]);
 
   useIframeAutoHeight({
     iframeRef,

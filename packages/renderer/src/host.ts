@@ -64,8 +64,15 @@ export type HostOptions = {
   onLog?: HostLog;
 };
 
+export type ViewToolData = Pick<
+  ToolData,
+  "toolInput" | "toolOutput" | "toolResponseMetadata" | "widgetState"
+>;
+
 export type Host = {
   update: (settings: HostSettings) => void;
+  /** Pushes tool data that differs from what the view has, to both runtimes. */
+  setToolData: (data: ViewToolData) => void;
   dispose: () => void;
 };
 
@@ -124,6 +131,13 @@ export const resolveDisplayModeRequest = (
   }
   return requested;
 };
+
+const openaiToolData = (data: ViewToolData) => ({
+  toolInput: data.toolInput ?? {},
+  toolOutput: data.toolOutput ?? null,
+  toolResponseMetadata: data.toolResponseMetadata ?? null,
+  widgetState: data.widgetState ?? null,
+});
 
 function respond(post: PostFn, id: number, result: unknown) {
   post({ jsonrpc: "2.0", id, result });
@@ -208,7 +222,6 @@ export function createHost(
     ...(options.deepLink && { "openai/deepLink": { url: options.deepLink } }),
   };
 
-  const toolData = options.getToolData();
   const openai = createOpenaiObject(
     structuredClone({
       theme: settings.theme,
@@ -218,13 +231,34 @@ export function createHost(
       safeArea: settings.safeArea,
       userAgent: settings.userAgent,
       view: { mode: settings.displayMode },
-      toolInput: toolData.toolInput ?? {},
-      toolOutput: toolData.toolOutput ?? null,
-      toolResponseMetadata: toolData.toolResponseMetadata ?? null,
-      widgetState: toolData.widgetState ?? null,
+      ...openaiToolData(options.getToolData()),
     }),
     iframeWindow,
   );
+
+  const setToolData = (data: ViewToolData) => {
+    const next = openaiToolData(data);
+    const changed = (key: keyof typeof next) => {
+      if (isSame(openai[key], next[key])) {
+        return false;
+      }
+      (openai as Record<string, unknown>)[key] = next[key];
+      return true;
+    };
+    const inputChanged = changed("toolInput");
+    const outputChanged = changed("toolOutput");
+    const metadataChanged = changed("toolResponseMetadata");
+    changed("widgetState");
+    if (inputChanged && data.toolInput != null) {
+      pushToolInput(iframe, data.toolInput);
+    }
+    if (
+      (outputChanged || metadataChanged) &&
+      (data.toolOutput != null || data.toolResponseMetadata != null)
+    ) {
+      pushToolResult(iframe, data);
+    }
+  };
 
   const notifySettingsChanged = (
     next: HostSettings,
@@ -532,11 +566,12 @@ export function createHost(
 
   return {
     update,
+    setToolData,
     dispose: () => window.removeEventListener("message", handleMessage),
   };
 }
 
-export function pushToolInput(
+function pushToolInput(
   iframe: HTMLIFrameElement,
   args: Record<string, unknown>,
 ) {
@@ -550,7 +585,7 @@ export function pushToolInput(
   );
 }
 
-export function pushToolResult(
+function pushToolResult(
   iframe: HTMLIFrameElement,
   result: Pick<ToolData, "toolOutput" | "toolResponseMetadata">,
 ) {

@@ -17,11 +17,10 @@ export {
   type HostOptions,
   type HostSettings,
   isMobileDevice,
-  pushToolInput,
-  pushToolResult,
   type ReadResourceParams,
   resolveDisplayModeRequest,
   type ToolData,
+  type ViewToolData,
   type ViewUi,
 } from "./host.js";
 export { PHONE_VIEWPORT } from "./phone-viewport.js";

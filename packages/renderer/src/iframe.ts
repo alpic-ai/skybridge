@@ -52,8 +52,18 @@ export const measureIframeHeight = (
 
   const root = doc.getElementById("root");
   const contentWindow = doc.defaultView;
-  if (!root || !contentWindow) {
+  if (!contentWindow) {
     return 0;
+  }
+  if (!root) {
+    // Views that don't mount into #root: measure the body itself.
+    return Math.min(
+      doc.body.getBoundingClientRect().bottom +
+        contentWindow.scrollY +
+        parseFloat(contentWindow.getComputedStyle(doc.body).marginBottom) +
+        spaceBelow(contentWindow, doc.documentElement),
+      maxH,
+    );
   }
 
   // Measure from #root rather than the document: a body stretched to the
@@ -82,4 +92,14 @@ const spaceBelow = (contentWindow: Window, element: Element) => {
     parseFloat(borderBottomWidth) +
     parseFloat(marginBottom)
   );
+};
+
+/**
+ * Skybridge views render into an empty #root: wait for it to fill. Other
+ * views count as mounted as soon as their body has content.
+ */
+export const isViewMounted = (doc: Document) => {
+  const root = doc.getElementById("root");
+  const mountPoint = root ?? doc.body;
+  return Boolean(mountPoint && mountPoint.childNodes.length > 0);
 };

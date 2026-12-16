@@ -88,4 +88,33 @@ describe("createHost", () => {
       .openai;
     expect(openai.theme).toBe("dark");
   });
+
+  it("syncs changed tool data into window.openai and the MCP Apps view", () => {
+    const iframe = createIframe();
+    const postMessage = vi.spyOn(iframe.contentWindow as Window, "postMessage");
+    host = createHost(iframe, {
+      settings,
+      getToolData: () => ({ toolInput: { q: "a" }, toolOutput: { n: 1 } }),
+      callTool: vi.fn(),
+      readResource: vi.fn(),
+      onDisplayModeChange: vi.fn(),
+    });
+    const openai = (iframe.contentWindow as Window & { openai: AppsSdkContext })
+      .openai;
+
+    host.setToolData({ toolInput: { q: "a" }, toolOutput: { n: 1 } });
+    expect(postMessage).not.toHaveBeenCalled();
+
+    host.setToolData({ toolInput: { q: "b" }, toolOutput: { n: 2 } });
+    expect(openai.toolInput).toEqual({ q: "b" });
+    expect(openai.toolOutput).toEqual({ n: 2 });
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ method: "ui/notifications/tool-input" }),
+      "*",
+    );
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ method: "ui/notifications/tool-result" }),
+      "*",
+    );
+  });
 });
