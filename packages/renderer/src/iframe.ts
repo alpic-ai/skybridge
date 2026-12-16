@@ -55,24 +55,15 @@ export const measureIframeHeight = (
   if (!contentWindow) {
     return 0;
   }
-  if (!root) {
-    // Views that don't mount into #root: measure the body itself.
-    return Math.min(
-      doc.body.getBoundingClientRect().bottom +
-        contentWindow.scrollY +
-        parseFloat(contentWindow.getComputedStyle(doc.body).marginBottom) +
-        spaceBelow(contentWindow, doc.documentElement),
-      maxH,
-    );
-  }
-
-  // Measure from #root rather than the document: a body stretched to the
-  // viewport (min-h-screen, height: 100%) reports the iframe's own height back
-  // and the widget can never shrink. `bottom` is viewport-relative, so it already
-  // includes whatever margin and padding html/body put above #root; scrollY
-  // corrects it if the document happens to be scrolled during measurement.
+  // Measure from #root (or, for views that don't use one, the body's content)
+  // rather than the document: a body stretched to the viewport (min-h-screen,
+  // height: 100%) reports the iframe's own height back and the widget can never
+  // shrink. `bottom` is viewport-relative, so it already includes whatever
+  // margin and padding html/body put above the content; scrollY corrects it if
+  // the document happens to be scrolled during measurement.
+  const content = root ?? contentRange(doc);
   const rootBottom =
-    root.getBoundingClientRect().bottom + contentWindow.scrollY;
+    content.getBoundingClientRect().bottom + contentWindow.scrollY;
 
   // #root's box stops at its own edge. Add the margin, padding and border that
   // html/body reserve below it (the UA default body margin, or an app's own
@@ -82,6 +73,12 @@ export const measureIframeHeight = (
     spaceBelow(contentWindow, doc.documentElement);
 
   return Math.min(rootBottom + spaceBelowRoot, maxH);
+};
+
+const contentRange = (doc: Document) => {
+  const range = doc.createRange();
+  range.selectNodeContents(doc.body);
+  return range;
 };
 
 const spaceBelow = (contentWindow: Window, element: Element) => {
