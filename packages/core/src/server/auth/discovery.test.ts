@@ -95,6 +95,43 @@ describe("discoverAuthorizationServer", () => {
     expect(meta.registration_endpoint).toBe(`${base}/register`);
   });
 
+  it.each([
+    "/.well-known/oauth-authorization-server/tenant1",
+    "/.well-known/openid-configuration/tenant1",
+  ])(
+    "finds the path-inserted doc for an issuer with a path (%s)",
+    async (path) => {
+      const base = await serve((o) => ({ [path]: doc(`${o}/tenant1`) }));
+      const meta = await discoverAuthorizationServer(`${base}/tenant1`);
+      expect(meta.issuer).toBe(`${base}/tenant1`);
+    },
+  );
+
+  it("prefers the appended doc over the path-inserted one", async () => {
+    const base = await serve((o) => ({
+      "/tenant1/.well-known/openid-configuration": doc(`${o}/tenant1`),
+      "/.well-known/oauth-authorization-server/tenant1": doc(`${o}/tenant1`, {
+        registration_endpoint: `${o}/other`,
+      }),
+    }));
+    const meta = await discoverAuthorizationServer(`${base}/tenant1`);
+    expect(meta.registration_endpoint).toBe(`${base}/tenant1/register`);
+  });
+
+  it("accepts a slash-terminated issuer with a path", async () => {
+    const base = await serve((o) => ({
+      "/.well-known/oauth-authorization-server/tenant1": doc(`${o}/tenant1`),
+    }));
+    const meta = await discoverAuthorizationServer(`${base}/tenant1/`);
+    expect(meta.issuer).toBe(`${base}/tenant1`);
+  });
+
+  it("reports discovery failure for an unparsable issuer", async () => {
+    await expect(discoverAuthorizationServer("not a url")).rejects.toThrow(
+      /discovery failed/i,
+    );
+  });
+
   it("rejects a doc whose issuer does not match the fetch origin", async () => {
     const base = await serve(() => ({
       "/.well-known/openid-configuration": doc("https://evil.test"),
