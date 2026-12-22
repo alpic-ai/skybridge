@@ -63,6 +63,20 @@ const app = new Skybridge({
       )
       .registerTool(
         {
+          name: "fullscreen-card",
+          description: "Render the echo widget, preferring fullscreen",
+          inputSchema: { message: z.string().describe("The message to echo") },
+          view: { component: "fullscreen-card" },
+          openai: { preferredDisplayMode: "fullscreen" },
+        },
+        async ({ message }) => ({
+          structuredContent: { message },
+          content: [{ type: "text", text: message }],
+          isError: false,
+        }),
+      )
+      .registerTool(
+        {
           name: "every-input-type",
           description:
             "Exercises every common input type the form renderer handles.",

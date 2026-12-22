@@ -29,4 +29,8 @@ export { ChatgptShell } from "./shells/chatgpt-shell.js";
 export { ClaudeLogomark } from "./shells/claude-icons.js";
 export { ClaudeShell } from "./shells/claude-shell.js";
 export { PhoneFrame } from "./shells/phone-frame.js";
-export type { Device, ShellProps } from "./shells/types.js";
+export type {
+  ChatgptShellProps,
+  Device,
+  ShellProps,
+} from "./shells/types.js";

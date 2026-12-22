@@ -38,6 +38,8 @@ const settings: HostSettings = {
 
 `html` and `viewMeta` come from reading the tool's UI resource (`_meta.ui.resourceUri`). `callTool` resolves to skybridge's `CallToolResponse` (`{ content, structuredContent, isError, meta }`). Pass `fill` to make the view fill its parent, as in fullscreen.
 
+Pass `appName` and `appIconUrl` to show the app's identity in the chat, and the view's `preferredDisplayMode` (from its `openai/ui` metadata) to `ChatgptShell`: on mobile, a view that prefers fullscreen shows as an "Open" button until it is opened.
+
 ## Styling
 
 The shells use Tailwind CSS v4 classes. Add the package to your sources:

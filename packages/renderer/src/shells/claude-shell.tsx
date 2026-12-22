@@ -159,10 +159,14 @@ export function ClaudeShell({
   displayMode,
   device,
   onDisplayModeChange,
+  appName,
+  appIconUrl,
 }: ShellProps) {
   const isMobile = device === "mobile";
   const isFullscreen = displayMode === "fullscreen";
   const isModal = displayMode === "modal";
+  const isSplit = isFullscreen && !isMobile;
+  const isMobileFullscreen = isFullscreen && isMobile;
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [scrolledUp, setScrolledUp] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -170,7 +174,7 @@ export function ClaudeShell({
 
   useEffect(() => {
     const scroller = scrollerRef.current;
-    if (!scroller || isFullscreen) {
+    if (!scroller || isMobileFullscreen) {
       setScrolledUp(false);
       return;
     }
@@ -182,12 +186,12 @@ export function ClaudeShell({
     update();
     scroller.addEventListener("scroll", update, { passive: true });
     return () => scroller.removeEventListener("scroll", update);
-  }, [isFullscreen]);
+  }, [isMobileFullscreen]);
 
   useEffect(() => {
     const scroller = scrollerRef.current;
     const thread = threadRef.current;
-    if (!scroller || !thread || isFullscreen) {
+    if (!scroller || !thread) {
       return;
     }
     const pinToBottom = () => {
@@ -207,7 +211,7 @@ export function ClaudeShell({
         scroller.removeEventListener(event, unpin);
       }
     };
-  }, [isFullscreen]);
+  }, []);
 
   return (
     <div
@@ -316,15 +320,17 @@ export function ClaudeShell({
         )}
         <div
           ref={scrollerRef}
-          className="min-h-0 flex-1 overflow-y-auto [container-type:size]"
+          className={cn(
+            "min-h-0 flex-1 overflow-y-auto",
+            // A size container would trap the fullscreen panel in the thread.
+            !isFullscreen && "[container-type:size]",
+            isSplit && "w-[40%]",
+            isMobileFullscreen && "invisible",
+          )}
         >
           <div
             ref={threadRef}
-            className={cn(
-              "mx-auto flex w-full max-w-[720px] flex-col px-4 pt-6 pb-24",
-              isFullscreen && "h-full max-w-none px-5 pt-2 pb-4",
-              isFullscreen && sidebarCollapsed && !isMobile && "pl-12",
-            )}
+            className="mx-auto flex w-full max-w-[720px] flex-col px-4 pt-6 pb-24"
           >
             {[
               ["w-[92%]", "w-[80%]", "w-[55%]"],
@@ -332,11 +338,7 @@ export function ClaudeShell({
             ].map((widths, index) => (
               <div
                 key={widths[0]}
-                className={cn(
-                  "flex flex-col",
-                  isFullscreen && "hidden",
-                  index > 0 && "mt-10",
-                )}
+                className={cn("flex flex-col", index > 0 && "mt-10")}
               >
                 <div className="h-16 w-[55%] self-end rounded-xl bg-[color-mix(in_oklab,var(--shell-text)_5%,transparent)]" />
                 <div className="mt-6 flex flex-col gap-3">
@@ -346,13 +348,8 @@ export function ClaudeShell({
                 </div>
               </div>
             ))}
-            <div
-              className={cn(
-                "mt-10 h-12 w-[45%] self-end rounded-xl bg-[color-mix(in_oklab,var(--shell-text)_5%,transparent)]",
-                isFullscreen && "hidden",
-              )}
-            />
-            <Bar className={cn("mt-6 h-4 w-40", isFullscreen && "hidden")} />
+            <div className="mt-10 h-12 w-[45%] self-end rounded-xl bg-[color-mix(in_oklab,var(--shell-text)_5%,transparent)]" />
+            <Bar className="mt-6 h-4 w-40" />
             <div
               className={cn(
                 "relative mt-3 w-full",
@@ -361,7 +358,10 @@ export function ClaudeShell({
                   !isMobile &&
                   "-mx-4 w-[calc(100%+2rem)]",
                 isFullscreen &&
-                  "mt-0 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-(--shell-border) bg-(--shell-panel)",
+                  "visible absolute z-30 mt-0 flex flex-col overflow-hidden border-(--shell-border) bg-(--shell-panel)",
+                isSplit && "inset-y-0 right-0 w-[60%] border-l",
+                isMobileFullscreen &&
+                  "inset-x-5 top-2 bottom-4 w-auto rounded-2xl border",
                 isModal && "absolute inset-0 z-30 mt-0",
               )}
             >
@@ -377,10 +377,22 @@ export function ClaudeShell({
               ) : null}
               {isFullscreen ? (
                 <div className="flex h-14 shrink-0 items-center gap-2.5 border-(--shell-border) border-b px-4">
-                  <div className="flex size-7 items-center justify-center rounded-lg border border-(--shell-border) bg-(--shell-segment-active)">
-                    <Bar className="size-3.5 rounded" />
+                  <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-(--shell-border) bg-(--shell-segment-active)">
+                    {appIconUrl ? (
+                      <img
+                        src={appIconUrl}
+                        alt=""
+                        className="size-5 object-contain"
+                      />
+                    ) : (
+                      <Bar className="size-3.5 rounded" />
+                    )}
                   </div>
-                  <Bar className="h-4 w-44" />
+                  {appName ? (
+                    <span className="truncate text-sm">{appName}</span>
+                  ) : (
+                    <Bar className="h-4 w-44" />
+                  )}
                   <button
                     type="button"
                     aria-label="Exit fullscreen"
@@ -400,7 +412,7 @@ export function ClaudeShell({
               >
                 {children ?? <Bar className="h-96 w-full rounded-2xl" />}
               </div>
-              {isFullscreen ? (
+              {isMobileFullscreen ? (
                 <div className="pointer-events-none absolute inset-x-0 bottom-4 mx-auto w-[min(680px,85%)]">
                   <div className="flex min-h-[100px] flex-col justify-between rounded-[20px] border border-(--shell-composer-border) bg-(--shell-card) p-4 shadow-[0_4px_16px_rgba(0,0,0,0.08)]">
                     <span className="text-(--shell-text-tertiary)">
@@ -422,12 +434,7 @@ export function ClaudeShell({
                 </div>
               ) : null}
             </div>
-            <div
-              className={cn(
-                "mt-6 flex flex-col gap-3",
-                isFullscreen && "hidden",
-              )}
-            >
+            <div className="mt-6 flex flex-col gap-3">
               <Bar className="h-4 w-[95%]" />
               <Bar className="h-4 w-[60%]" />
             </div>
@@ -447,7 +454,8 @@ export function ClaudeShell({
               }
             }}
             className={cn(
-              "absolute left-1/2 z-20 flex size-8 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border border-(--shell-border) bg-(--shell-card) text-(--shell-text-secondary) shadow-[0_2px_8px_rgba(0,0,0,0.12)]",
+              "absolute z-20 flex size-8 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border border-(--shell-border) bg-(--shell-card) text-(--shell-text-secondary) shadow-[0_2px_8px_rgba(0,0,0,0.12)]",
+              isSplit ? "left-[20%]" : "left-1/2",
               isMobile ? "bottom-24" : "bottom-32",
             )}
           >
@@ -458,7 +466,8 @@ export function ClaudeShell({
           className={cn(
             "w-full shrink-0 cursor-not-allowed",
             isMobile ? "px-2 pb-1" : "px-4 pb-5",
-            isFullscreen && "hidden",
+            isSplit && "w-[40%]",
+            isMobileFullscreen && "hidden",
           )}
         >
           <div className="mx-auto w-full max-w-[768px]">

@@ -5,7 +5,8 @@ import {
   type Tool,
   UnauthorizedError,
 } from "@modelcontextprotocol/client";
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import type { ViewUi } from "@skybridge/renderer";
+import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import type { AppsSdkContext, CallToolArgs } from "skybridge/web";
 import { useAuthStore } from "@/lib/auth-store.js";
 import { warnOnLargeToolOutput } from "@/lib/context-warnings.js";
@@ -313,17 +314,23 @@ export const useSelectedTool = () => {
   return tool;
 };
 
-export const useSuspenseResource = (uri?: string) => {
-  return useSuspenseQuery({
-    queryKey: ["resource", uri],
-    queryFn: async () => {
-      if (!uri) {
-        throw new Error("Resource URI is required");
-      }
-      const resource = await client.readResource({ uri });
-      return resource;
-    },
-  });
+const resourceQuery = (uri?: string) => ({
+  queryKey: ["resource", uri],
+  queryFn: async () => {
+    if (!uri) {
+      throw new Error("Resource URI is required");
+    }
+    const resource = await client.readResource({ uri });
+    return resource;
+  },
+});
+
+export const useSuspenseResource = (uri?: string) =>
+  useSuspenseQuery(resourceQuery(uri));
+
+export const useViewUi = (uri?: string): ViewUi | undefined => {
+  const { data } = useQuery({ ...resourceQuery(uri), enabled: Boolean(uri) });
+  return data?.contents[0]?._meta?.["openai/ui"] as ViewUi | undefined;
 };
 
 export default client;

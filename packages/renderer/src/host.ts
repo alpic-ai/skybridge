@@ -414,12 +414,17 @@ export function createHost(
         const { modelContext } = options.getToolData();
         const isChatGpt = settings.host === "chatgpt";
         if (isChatGpt) {
-          setDisplayMode(
-            viewUi.preferredDisplayMode ??
-              (modes && !supports(settings.displayMode)
-                ? modes[0]
-                : settings.displayMode),
-          );
+          const opensFromLauncher =
+            isMobileDevice(settings.userAgent) &&
+            viewUi.preferredDisplayMode === "fullscreen";
+          if (!opensFromLauncher) {
+            setDisplayMode(
+              viewUi.preferredDisplayMode ??
+                (modes && !supports(settings.displayMode)
+                  ? modes[0]
+                  : settings.displayMode),
+            );
+          }
         }
         respond(post, id, {
           protocolVersion: "2025-06-18",

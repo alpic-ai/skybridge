@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "./cn.js";
+import { useContentInsets } from "./content-insets.js";
 import {
   createHost,
   type Host,
@@ -138,6 +139,8 @@ export function AppView(props: AppViewProps) {
     host: settings.host,
     documentKey: html,
   });
+
+  useContentInsets({ iframeRef, documentKey: html });
 
   const height =
     contentHeight != null && maxContentHeight != null
