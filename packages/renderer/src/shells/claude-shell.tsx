@@ -1,11 +1,7 @@
 import { ArrowUp, SlidersVertical } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { claudeFontsCss } from "@/components/layout/tool-panel/view/claude-host-context.js";
-import {
-  useInspectorPreferencesStore,
-  useIsMobile,
-} from "@/lib/inspector-preferences-store.js";
-import { cn } from "@/lib/utils.js";
+import { useEffect, useRef, useState } from "react";
+import { claudeFontsCss } from "../claude-host-context.js";
+import { cn } from "../cn.js";
 import { CrossIcon } from "./chatgpt-icons.js";
 import {
   ArtifactsIcon,
@@ -25,6 +21,7 @@ import {
   SearchIcon,
   SidebarToggleIcon,
 } from "./claude-icons.js";
+import type { ShellProps } from "./types.js";
 
 const FONT_STACK = '"Anthropic Sans", ui-sans-serif, system-ui, sans-serif';
 
@@ -156,11 +153,14 @@ const recentRowWidths = [
   "w-[62%]",
 ];
 
-export function ClaudeShell({ children }: { children: ReactNode }) {
-  const theme = useInspectorPreferencesStore((s) => s.theme);
-  const displayMode = useInspectorPreferencesStore((s) => s.displayMode);
-  const setPreference = useInspectorPreferencesStore((s) => s.setPreference);
-  const isMobile = useIsMobile();
+export function ClaudeShell({
+  children,
+  theme,
+  displayMode,
+  device,
+  onDisplayModeChange,
+}: ShellProps) {
+  const isMobile = device === "mobile";
   const isFullscreen = displayMode === "fullscreen";
   const isModal = displayMode === "modal";
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -369,7 +369,7 @@ export function ClaudeShell({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   aria-label="Close modal"
-                  onClick={() => setPreference("displayMode", "inline")}
+                  onClick={() => onDisplayModeChange("inline")}
                   className="absolute top-4 right-4 z-40 flex size-8 cursor-pointer items-center justify-center rounded-lg bg-(--shell-btn-bg) text-(--shell-text) transition-colors hover:bg-[color-mix(in_oklab,var(--shell-text)_10%,transparent)]"
                 >
                   <CrossIcon className="size-4.5" />
@@ -384,7 +384,7 @@ export function ClaudeShell({ children }: { children: ReactNode }) {
                   <button
                     type="button"
                     aria-label="Exit fullscreen"
-                    onClick={() => setPreference("displayMode", "inline")}
+                    onClick={() => onDisplayModeChange("inline")}
                     className="ml-auto flex size-8 cursor-pointer items-center justify-center rounded-lg bg-(--shell-btn-bg) text-(--shell-text) transition-colors hover:bg-[color-mix(in_oklab,var(--shell-text)_10%,transparent)]"
                   >
                     <CrossIcon className="size-4.5" />

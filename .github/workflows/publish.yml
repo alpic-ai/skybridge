@@ -90,6 +90,10 @@ jobs:
         working-directory: ./packages/test
         run: pnpm version ${{ steps.version.outputs.version }} --no-git-tag-version
 
+      - name: Setting version for renderer
+        working-directory: ./packages/renderer
+        run: pnpm version ${{ steps.version.outputs.version }} --no-git-tag-version
+
       - name: Publish core to npm
         working-directory: ./packages/core
         run: ../../scripts/publish-if-new.sh ${{ steps.version.outputs.tag }}
@@ -143,6 +147,11 @@ jobs:
       - name: Deploy docs to Mintlify
         if: github.event_name == 'release'
         run: git push origin HEAD:mintlify --force
+
+      # Last, so a failed publish of this newer package cannot block the others.
+      - name: Publish renderer to npm
+        working-directory: ./packages/renderer
+        run: ../../scripts/publish-if-new.sh ${{ steps.version.outputs.tag }}
 
   notify-discord:
     if: github.event_name == 'release'

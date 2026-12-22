@@ -1,17 +1,12 @@
 import {
   type ComponentType,
   type CSSProperties,
-  type ReactNode,
   type SVGProps,
   useEffect,
   useRef,
 } from "react";
 import type { Theme } from "skybridge/web";
-import {
-  useInspectorPreferencesStore,
-  useIsMobile,
-} from "@/lib/inspector-preferences-store.js";
-import { cn } from "@/lib/utils.js";
+import { cn } from "../cn.js";
 import {
   AgentRobotIcon,
   BlossomIcon,
@@ -32,6 +27,7 @@ import {
   TasksIcon,
   VoiceIcon,
 } from "./chatgpt-icons.js";
+import type { ShellProps } from "./types.js";
 
 const FONT_STACK =
   'ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif';
@@ -159,11 +155,14 @@ function UserPill({ className }: { className?: string }) {
   );
 }
 
-export function ChatgptShell({ children }: { children: ReactNode }) {
-  const theme = useInspectorPreferencesStore((s) => s.theme);
-  const displayMode = useInspectorPreferencesStore((s) => s.displayMode);
-  const setPreference = useInspectorPreferencesStore((s) => s.setPreference);
-  const isMobile = useIsMobile();
+export function ChatgptShell({
+  children,
+  theme,
+  displayMode,
+  device,
+  onDisplayModeChange,
+}: ShellProps) {
+  const isMobile = device === "mobile";
   const isPip = displayMode === "pip";
   const isFullscreen = displayMode === "fullscreen";
   const isModal = displayMode === "modal";
@@ -269,7 +268,7 @@ export function ChatgptShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             aria-label="Exit fullscreen"
-            onClick={() => setPreference("displayMode", "inline")}
+            onClick={() => onDisplayModeChange("inline")}
             className="-ml-2 flex size-9 cursor-pointer items-center justify-center rounded-lg text-(--text-primary) transition-colors hover:bg-[color-mix(in_oklab,var(--text-primary)_5%,transparent)]"
           >
             <CrossIcon className="size-5" />
@@ -345,7 +344,7 @@ export function ChatgptShell({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   aria-label="Exit picture-in-picture"
-                  onClick={() => setPreference("displayMode", "inline")}
+                  onClick={() => onDisplayModeChange("inline")}
                   className="-top-2.5 -left-2.5 absolute z-10 flex size-8 cursor-pointer items-center justify-center rounded-full bg-[#414141] text-white"
                 >
                   <CrossIcon className="size-4.5" />
@@ -355,7 +354,7 @@ export function ChatgptShell({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   aria-label="Close modal"
-                  onClick={() => setPreference("displayMode", "inline")}
+                  onClick={() => onDisplayModeChange("inline")}
                   className="absolute top-4 right-4 z-40 flex size-8 cursor-pointer items-center justify-center rounded-full bg-[#414141] text-white"
                 >
                   <CrossIcon className="size-4.5" />

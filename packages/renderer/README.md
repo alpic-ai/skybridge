@@ -1,0 +1,51 @@
+# @skybridge/renderer
+
+React components that render MCP Apps and ChatGPT apps views the way ChatGPT and Claude do. Skybridge devtools is built on them.
+
+- `AppView` loads a view's HTML in an iframe and acts as its host: it injects `window.openai` and answers the MCP Apps protocol (`ui/initialize`, `tools/call`, `ui/request-display-mode`…).
+- `ChatgptShell`, `ClaudeShell` and `PhoneFrame` draw the chat around it.
+- `createHost` is the same host without React.
+
+## Usage
+
+```tsx
+import { AppView, ChatgptShell, type HostSettings } from "@skybridge/renderer";
+
+const settings: HostSettings = {
+  host: "chatgpt",
+  theme: "light",
+  locale: "en-US",
+  displayMode,
+  maxHeight: undefined,
+  safeArea: { insets: { top: 0, right: 0, bottom: 0, left: 0 } },
+  userAgent: { device: { type: "desktop" }, capabilities: { hover: true, touch: false } },
+};
+
+<ChatgptShell theme="light" displayMode={displayMode} device="desktop" onDisplayModeChange={setDisplayMode}>
+  <AppView
+    html={resource.contents[0].text}
+    viewMeta={resource.contents[0]._meta}
+    settings={settings}
+    toolInput={args}
+    toolOutput={result.structuredContent}
+    toolResponseMetadata={result._meta}
+    callTool={(name, args) => callTool(name, args)}
+    readResource={(params) => client.readResource(params)}
+    onDisplayModeChange={setDisplayMode}
+  />
+</ChatgptShell>
+```
+
+`html` and `viewMeta` come from reading the tool's UI resource (`_meta.ui.resourceUri`). `callTool` resolves to skybridge's `CallToolResponse` (`{ content, structuredContent, isError, meta }`). Pass `fill` to make the view fill its parent, as in fullscreen.
+
+## Styling
+
+The shells use Tailwind CSS v4 classes. Add the package to your sources:
+
+```css
+@source "../node_modules/@skybridge/renderer/dist/**/*.js";
+```
+
+## Security
+
+The view runs in a same-origin iframe (`allow-scripts allow-same-origin`), so the host can inject `window.openai` and measure the view. Only render views from MCP servers you trust.

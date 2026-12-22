@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isViewMounted } from "./iframe.js";
 
 export const useIframeMounted = ({
   iframeRef,
@@ -19,18 +20,13 @@ export const useIframeMounted = ({
       return;
     }
 
-    const isMounted = () => {
-      const root = doc.getElementById("root");
-      return Boolean(root && root.childNodes.length > 0);
-    };
-
-    if (isMounted()) {
+    if (isViewMounted(doc)) {
       setMounted(true);
       return;
     }
 
     const observer = new MutationObserver(() => {
-      if (isMounted()) {
+      if (isViewMounted(doc)) {
         setMounted(true);
         observer.disconnect();
       }

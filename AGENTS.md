@@ -24,6 +24,7 @@ packages/
     src/cli/        #   CLI entry (oclif)
     src/commands/   #   dev / build / start commands
   devtools/         # npm: @skybridge/devtools — local emulator UI
+  renderer/         # npm: @skybridge/renderer — renders MCP App views like ChatGPT/Claude (used by devtools)
   create-skybridge/ # npm create skybridge — project scaffolder
  
 examples/           # Showcase apps — good for understanding patterns
@@ -60,7 +61,7 @@ Always run `pnpm test && pnpm build` from root before pushing.
 
 ### Publishing on push
 
-`publish.yml` runs on push to **every** branch and publishes pre-release versions of `skybridge`, `@skybridge/vite-plugin`, `@skybridge/devtools`, `@skybridge/test` and `create-skybridge`:
+`publish.yml` runs on push to **every** branch and publishes pre-release versions of `skybridge`, `@skybridge/vite-plugin`, `@skybridge/devtools`, `@skybridge/test`, `@skybridge/renderer` and `create-skybridge`:
 
 | Branch | Version | npm tag |
 | --- | --- | --- |

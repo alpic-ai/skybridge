@@ -3,6 +3,7 @@
 @import "@alpic-ai/ui/theme";
 
 @source "../node_modules/@alpic-ai/ui/src/**/*.{ts,tsx}";
+@source "../node_modules/@skybridge/renderer/dist/**/*.js";
 
 @theme {
   --color-border: #e3eaea;

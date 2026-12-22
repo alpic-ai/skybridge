@@ -21,7 +21,6 @@ type ToolData = {
   input: Record<string, unknown>;
   response: CallToolResponse;
   durationMs: number | null;
-  openaiRef: React.RefObject<HTMLIFrameElement> | null;
   openaiLogs: OpenAiLog[];
   openaiObject: AppsSdkContext | null;
   openInAppUrl: string | null;
