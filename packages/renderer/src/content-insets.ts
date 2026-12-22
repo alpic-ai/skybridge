@@ -16,22 +16,13 @@ export const useContentInsets = ({
   const bottom = insets?.bottom ?? 0;
 
   useEffect(() => {
-    const root = iframeRef.current?.contentDocument?.documentElement;
-    if (!root || !documentKey || (top === 0 && bottom === 0)) {
+    const doc = iframeRef.current?.contentDocument;
+    if (!doc || !documentKey || (top === 0 && bottom === 0)) {
       return;
     }
-    const styles = {
-      "box-sizing": "border-box",
-      "padding-top": `${top}px`,
-      "padding-bottom": `${bottom}px`,
-    };
-    for (const [name, value] of Object.entries(styles)) {
-      root.style.setProperty(name, value);
-    }
-    return () => {
-      for (const name of Object.keys(styles)) {
-        root.style.removeProperty(name);
-      }
-    };
+    const style = doc.createElement("style");
+    style.textContent = `html { box-sizing: border-box !important; padding-top: ${top}px !important; padding-bottom: ${bottom}px !important; }`;
+    doc.head.appendChild(style);
+    return () => style.remove();
   }, [iframeRef, documentKey, top, bottom]);
 };

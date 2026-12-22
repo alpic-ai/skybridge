@@ -56,6 +56,8 @@ export function AppView(props: AppViewProps) {
   const propsRef = useRef(props);
   propsRef.current = props;
   const [contentHeight, setContentHeight] = useState<number | null>(null);
+  const [documentVersion, setDocumentVersion] = useState(0);
+  const documentKey = html && String(documentVersion);
 
   const viewUi = viewMeta?.["openai/ui"] as ViewUi | undefined;
   const viewDomain = asString(
@@ -102,6 +104,7 @@ export function AppView(props: AppViewProps) {
     doc.open();
     doc.write(injectWaitForOpenai(html));
     doc.close();
+    setDocumentVersion((version) => version + 1);
 
     return () => {
       host.dispose();
@@ -127,20 +130,20 @@ export function AppView(props: AppViewProps) {
     containerRef,
     enabled: Boolean(html) && !fill,
     onHeightChange: setContentHeight,
-    documentKey: html,
+    documentKey,
     clampToContainer,
   });
 
-  const mounted = useIframeMounted({ iframeRef, documentKey: html });
+  const mounted = useIframeMounted({ iframeRef, documentKey });
 
   useSyncHostStyles({
     iframeRef,
     theme: settings.theme,
     host: settings.host,
-    documentKey: html,
+    documentKey,
   });
 
-  useContentInsets({ iframeRef, documentKey: html });
+  useContentInsets({ iframeRef, documentKey });
 
   const height =
     contentHeight != null && maxContentHeight != null
