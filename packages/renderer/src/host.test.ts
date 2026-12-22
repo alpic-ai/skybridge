@@ -117,4 +117,38 @@ describe("createHost", () => {
       "*",
     );
   });
+
+  it.each([
+    { device: "desktop", initial: "inline", changes: [["fullscreen"]] },
+    { device: "mobile", initial: "inline", changes: [] },
+    { device: "mobile", initial: "fullscreen", changes: [] },
+  ] as const)(
+    "opens a view that prefers fullscreen on its own only on desktop ($device, $initial)",
+    ({ device, initial, changes }) => {
+      const iframe = createIframe();
+      const onDisplayModeChange = vi.fn();
+      host = createHost(iframe, {
+        settings: {
+          ...settings,
+          host: "chatgpt",
+          displayMode: initial,
+          userAgent: { ...settings.userAgent, device: { type: device } },
+        },
+        viewUi: { preferredDisplayMode: "fullscreen" },
+        getToolData: () => ({}),
+        callTool: vi.fn(),
+        readResource: vi.fn(),
+        onDisplayModeChange,
+      });
+
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          source: iframe.contentWindow,
+          data: { jsonrpc: "2.0", id: 1, method: "ui/initialize" },
+        }),
+      );
+
+      expect(onDisplayModeChange.mock.calls).toEqual(changes);
+    },
+  );
 });

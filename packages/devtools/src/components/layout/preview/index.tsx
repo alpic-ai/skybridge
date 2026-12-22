@@ -1,4 +1,9 @@
-import { ChatgptShell, ClaudeShell, PhoneFrame } from "@skybridge/renderer";
+import {
+  ChatgptShell,
+  ClaudeShell,
+  PhoneFrame,
+  type ShellProps,
+} from "@skybridge/renderer";
 import { Suspense } from "react";
 import { ToolPanelToolbar } from "@/components/layout/tool-panel/tool-panel-toolbar.js";
 import { View } from "@/components/layout/tool-panel/view/index.js";
@@ -6,7 +11,11 @@ import {
   useInspectorPreferencesStore,
   useIsMobile,
 } from "@/lib/inspector-preferences-store.js";
-import { useSelectedToolOrNull } from "@/lib/mcp/index.js";
+import {
+  useSelectedToolOrNull,
+  useServerInfo,
+  useViewUi,
+} from "@/lib/mcp/index.js";
 import { useCallToolResult } from "@/lib/store.js";
 
 export const Preview = () => {
@@ -20,22 +29,31 @@ export const Preview = () => {
   const templateUri = (tool?._meta?.ui as { resourceUri?: string } | undefined)
     ?.resourceUri;
   const hasWidget = Boolean(tool && data?.response && templateUri);
-  const Shell = previewClient === "claude" ? ClaudeShell : ChatgptShell;
+  const viewUi = useViewUi(hasWidget ? templateUri : undefined);
+  const serverInfo = useServerInfo();
+  const shellProps: ShellProps = {
+    theme,
+    displayMode,
+    device: isMobile ? "mobile" : "desktop",
+    onDisplayModeChange: (mode) => setPreference("displayMode", mode),
+    appName: serverInfo?.title ?? serverInfo?.name,
+    appIconUrl: serverInfo?.icons?.[0]?.src,
+    children: hasWidget ? (
+      <Suspense fallback={null}>
+        <View />
+      </Suspense>
+    ) : null,
+  };
 
-  const shell = (
-    <Shell
-      theme={theme}
-      displayMode={displayMode}
-      device={isMobile ? "mobile" : "desktop"}
-      onDisplayModeChange={(mode) => setPreference("displayMode", mode)}
-    >
-      {hasWidget ? (
-        <Suspense fallback={null}>
-          <View />
-        </Suspense>
-      ) : null}
-    </Shell>
-  );
+  const shell =
+    previewClient === "claude" ? (
+      <ClaudeShell {...shellProps} />
+    ) : (
+      <ChatgptShell
+        {...shellProps}
+        preferredDisplayMode={viewUi?.preferredDisplayMode}
+      />
+    );
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col">

@@ -203,3 +203,19 @@ export function DotsIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function ExpandIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <path d="M11 4h5v5M9 16H4v-5" />
+    </svg>
+  );
+}
