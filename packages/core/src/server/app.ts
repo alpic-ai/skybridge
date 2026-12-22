@@ -180,6 +180,7 @@ export class Skybridge<
   private resolveResourceMetadataUrl?: ResourceMetadataUrlResolver;
   private readyPromise?: Promise<void>;
   private slowHandlerWarned = false;
+  private handlerWarmedUp = false;
 
   constructor({
     name,
@@ -448,12 +449,17 @@ export class Skybridge<
         "The Skybridge handler must be synchronous — it runs on every request. Load config or secrets in `setup` instead and read them from the handler's second argument.",
       );
     }
-    if (elapsed > SLOW_HANDLER_THRESHOLD_MS && !this.slowHandlerWarned) {
+    if (
+      elapsed > SLOW_HANDLER_THRESHOLD_MS &&
+      this.handlerWarmedUp &&
+      !this.slowHandlerWarned
+    ) {
       this.slowHandlerWarned = true;
       console.warn(
-        `The Skybridge handler took ${Math.round(elapsed)}ms — it runs on every request, so this cost is paid per request. Move expensive work into \`setup\`, whose result is passed to the handler.`,
+        `The Skybridge handler took ${Math.round(elapsed)}ms. It runs on every request, so this cost is paid per request. Define tool schemas at module level instead of inside the handler, and move other expensive work into \`setup\`, whose result is passed to the handler. See https://docs.skybridge.tech/build/tools#reuse-schemas-across-requests`,
       );
     }
+    this.handlerWarmedUp = true;
     return built;
   }
 

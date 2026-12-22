@@ -61,7 +61,7 @@ The MCP implementation info (`name`, `version`, and optionally `title`, `descrip
 
 Receives a fresh [`McpServer`](/api-reference/mcp-server) and must **return** the chain of registrations. That return value is what carries your tool types into `typeof app`.
 
-The handler runs for **every request**, so keep it to registration. Anything else in its body (a connection pool, a timer, a file read) runs per request too: move it into [`setup`](#setup), whose result is the handler's second argument. Skybridge warns once in the console when a handler takes more than 50ms. The handler must stay synchronous.
+The handler runs for **every request**, so keep it to registration. Anything else in its body (a connection pool, a timer, a file read) runs per request too: move it into [`setup`](#setup), whose result is the handler's second argument. With many tools or large schemas, [define the schemas at module level](/build/tools#reuse-schemas-across-requests). Skybridge warns once in the console when a handler takes more than 50ms, ignoring its first run. The handler must stay synchronous.
 
 ### `setup`
 

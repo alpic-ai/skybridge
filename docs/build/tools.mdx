@@ -137,6 +137,34 @@ server.registerTool(
 While it's recommended to provide the output schema, it's optional and isn't used for type safety, which is inferred from the handler's return type.
 </Info>
 
+### Reuse Schemas Across Requests
+
+The app's `handler` runs on every request, so a schema written inside it is rebuilt every time. This is fine for a few small tools. With dozens of tools or large schemas, define the shapes once at module level and reference them from the handler:
+
+```ts server.ts highlight={1-3,13}
+const searchProductsInput = {
+  query: z.string().describe("Full-text product search"),
+};
+
+export const app = new Skybridge({
+  name: "personal-shopper",
+  version: "0.0.1",
+  handler: (server) =>
+    server.registerTool(
+      {
+        name: "search-products",
+        description: "Show products matching a query in a carousel.",
+        inputSchema: searchProductsInput,
+      },
+      async ({ query }) => {
+        /* … */
+      },
+    ),
+});
+```
+
+The arguments are typed the same way in both forms.
+
 ## Write the Handler
 
 The [handler](/api-reference/register-tool#handler) receives validated input and returns the tool's [response](/api-reference/register-tool#return). Three fields, three audiences:

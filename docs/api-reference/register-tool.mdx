@@ -86,6 +86,8 @@ The tool's icons, a standard MCP field using the `Icon` type (`src`, `mimeType`,
 
 Shapes of [Standard Schema](https://standardschema.dev) validators that can emit JSON Schema: [Zod](https://zod.dev/) 4.2+ and ArkType out of the box, valibot through `@valibot/to-json-schema`. `inputSchema` validates the call arguments and types the handler's `input`. Add `.describe()` to a field to tell the model what it's for. `outputSchema` tells the model the shape to expect back, it does not type the returned value.
 
+For servers with many tools or large schemas, [define the shapes at module level](/build/tools#reuse-schemas-across-requests) so they are not rebuilt on every request.
+
 ### `annotations`
 
 Standard MCP hints describing what the tool does, so the host can label it and order calls. They are hints: the host may surface or ignore them, and never gates a call on them.
