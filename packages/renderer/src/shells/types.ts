@@ -15,9 +15,5 @@ export type ShellProps = {
 };
 
 export type ChatgptShellProps = ShellProps & {
-  /**
-   * The view's `openai/ui` `preferredDisplayMode`. On mobile, a view that
-   * prefers fullscreen shows as an "Open" button until it is opened.
-   */
   preferredDisplayMode?: RequestDisplayMode;
 };

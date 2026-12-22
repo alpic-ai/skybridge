@@ -2,7 +2,6 @@ import { createContext, type RefObject, useContext, useEffect } from "react";
 
 type ContentInsets = { top: number; bottom: number };
 
-/** Space a shell's floating chrome covers, which the view scrolls under. */
 export const ContentInsetsContext = createContext<ContentInsets | null>(null);
 
 export const useContentInsets = ({

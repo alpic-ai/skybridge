@@ -322,7 +322,6 @@ export function ClaudeShell({
           ref={scrollerRef}
           className={cn(
             "min-h-0 flex-1 overflow-y-auto",
-            // A size container would trap the fullscreen panel in the thread.
             !isFullscreen && "[container-type:size]",
             isSplit && "w-[40%]",
             isMobileFullscreen && "invisible",
