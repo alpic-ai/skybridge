@@ -23,7 +23,8 @@ import {
 } from "./claude-icons.js";
 import type { ShellProps } from "./types.js";
 
-const FONT_STACK = '"Anthropic Sans", ui-sans-serif, system-ui, sans-serif';
+export const FONT_STACK =
+  '"Anthropic Sans", ui-sans-serif, system-ui, sans-serif';
 
 const SCROLL_ARROW_THRESHOLD_PX = 24;
 

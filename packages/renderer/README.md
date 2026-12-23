@@ -44,9 +44,35 @@ The shells fill the conversation with placeholders. Pass `before` and `after` to
 
 Inline, a shell grows with its content when its parent has no fixed height, and scrolls otherwise. Fullscreen needs a parent with a fixed height.
 
+## Forms
+
+`ClaudeForm` and `ChatgptForm` draw the native forms the hosts show when the model asks the user for information. Both take the same questions, in the format of Claude's `AskUserQuestion` tool:
+
+```tsx
+const form = {
+  title: "Your quote",
+  questions: [
+    { kind: "choice", question: "Do you rent or own?", options: [{ label: "Rent" }, { label: "Own" }] },
+    { kind: "number", question: "How many rooms?", min: 1, max: 12, defaultValue: 3 },
+    { kind: "text", question: "What is the address?", placeholder: "12 Example Street" },
+  ],
+} satisfies Pick<FormProps, "title" | "questions">;
+
+<ClaudeShell {...shellProps} before={<ClaudeForm theme="light" {...form} />}>…</ClaudeShell>
+<ChatgptShell {...shellProps} before={<ChatgptForm theme="light" submitLabel="Get my price" {...form} />}>…</ChatgptShell>
+```
+
+Pass `answers`, keyed by question, to show an answered form: Claude replaces the form with a recap, ChatGPT keeps it filled in. `onSubmit` receives the answers. ChatGPT also sends them as a user message, which is up to you to render.
+
+`ChatgptForm` shows a single choice as radios up to four options, and as a dropdown beyond that.
+
+Like Claude, `ClaudeForm` takes numbers as free text: it shows `min` and `max` but does not enforce them, and ignores `defaultValue`.
+
+ChatGPT's model writes the layout of each form itself, so `ChatgptForm` is a typical one, not an exact copy.
+
 ## Styling
 
-The shells use Tailwind CSS v4 classes. Add the package to your sources:
+The shells and forms use Tailwind CSS v4 classes. Add the package to your sources:
 
 ```css
 @source "../node_modules/@skybridge/renderer/dist/**/*.js";
