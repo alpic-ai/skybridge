@@ -33,7 +33,7 @@ import type { ChatgptShellProps } from "./types.js";
 
 const MOBILE_FULLSCREEN_INSETS = { top: 72, bottom: 92 };
 
-const FONT_STACK =
+export const FONT_STACK =
   'ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif';
 
 const shellThemes: Record<Theme, Record<string, string>> = {

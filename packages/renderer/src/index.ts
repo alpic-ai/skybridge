@@ -8,6 +8,14 @@ export {
   claudeHostContextExtras,
   claudeStyleVariables,
 } from "./claude-host-context.js";
+export { ChatgptForm } from "./forms/chatgpt-form.js";
+export { ClaudeForm } from "./forms/claude-form.js";
+export type {
+  ChatgptFormProps,
+  FormAnswers,
+  FormProps,
+  FormQuestion,
+} from "./forms/types.js";
 export {
   createHost,
   type DisplayMode,
