@@ -95,6 +95,7 @@ function Stepper({
 }) {
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<FormAnswers>({});
+  const [typedAnswers, setTypedAnswers] = useState<Record<string, string>>({});
   const labelId = useId();
   const current = questions[index];
   if (!current) {
@@ -106,11 +107,6 @@ function Stepper({
   const answered = isAnswered(answer);
   const isLast = index === questions.length - 1;
   const hasOptions = options.length > 0;
-  const customAnswer =
-    typeof answer === "string" && !options.some(({ label }) => label === answer)
-      ? answer
-      : "";
-
   const goNext = (nextAnswers: FormAnswers) => {
     setAnswers(nextAnswers);
     if (isLast) {
@@ -120,6 +116,7 @@ function Stepper({
     }
   };
   const choose = (label: string) => {
+    setTypedAnswers({ ...typedAnswers, [question]: "" });
     const nextAnswers = {
       ...answers,
       [question]: selectOption(current, answer, label),
@@ -194,7 +191,13 @@ function Stepper({
             </button>
           ))}
           {multiSelect ? null : (
-            <div className={cn(rowClass, !hasOptions && "bg-(--form-fill)")}>
+            <div
+              className={cn(
+                rowClass,
+                "focus-within:bg-(--form-fill-active)",
+                !hasOptions && "bg-(--form-fill)",
+              )}
+            >
               {hasOptions ? <OptionBadge index={options.length} /> : null}
               <input
                 key={question}
@@ -204,10 +207,12 @@ function Stepper({
                 placeholder={
                   hasOptions ? "Something else" : current.placeholder
                 }
-                value={customAnswer}
-                onChange={(event) =>
-                  setAnswers({ ...answers, [question]: event.target.value })
-                }
+                value={typedAnswers[question] ?? ""}
+                onChange={(event) => {
+                  const typed = event.target.value;
+                  setTypedAnswers({ ...typedAnswers, [question]: typed });
+                  setAnswers({ ...answers, [question]: typed });
+                }}
                 className={fieldClass}
               />
             </div>

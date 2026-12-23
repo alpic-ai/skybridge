@@ -105,6 +105,14 @@ describe("ClaudeForm", () => {
     expect(document.querySelectorAll("li")).toHaveLength(1);
   });
 
+  it("keeps a typed answer that starts with an option's label", async () => {
+    await render(ClaudeForm);
+    for (const typed of ["Owner", "Owner abroad"]) {
+      await type("input", typed);
+      expect(document.querySelector("input")?.value).toBe(typed);
+    }
+  });
+
   it("shows the recap when answers are given", async () => {
     await render(ClaudeForm, { answers });
     expect(document.querySelector("form")).toBeNull();
@@ -135,6 +143,17 @@ describe("ChatgptForm", () => {
     expect(document.querySelector<HTMLInputElement>("[type=text]")?.value).toBe(
       "Paris",
     );
+  });
+
+  it("starts number fields from their default value", async () => {
+    await render(ChatgptForm, {
+      questions: [
+        { kind: "number", question: "Rooms?", min: 1, defaultValue: 3 },
+      ],
+    });
+    expect(
+      document.querySelector<HTMLInputElement>("[type=number]")?.value,
+    ).toBe("3");
   });
 
   it("shows a long single choice as a dropdown", async () => {

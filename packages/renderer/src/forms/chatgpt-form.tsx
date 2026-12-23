@@ -165,14 +165,14 @@ function Field(props: FieldProps) {
   );
 }
 
-const sliderDefaults = (questions: FormQuestion[]): FormAnswers =>
+const defaultAnswers = (questions: FormQuestion[]): FormAnswers =>
   Object.fromEntries(
-    questions
-      .filter(isSlider)
-      .map(({ question, defaultValue, min = 0 }) => [
-        question,
-        String(defaultValue ?? min),
-      ]),
+    questions.flatMap((question) => {
+      const value =
+        question.defaultValue ??
+        (isSlider(question) ? question.min : undefined);
+      return value === undefined ? [] : [[question.question, String(value)]];
+    }),
   );
 
 export function ChatgptForm({
@@ -186,7 +186,7 @@ export function ChatgptForm({
 }: ChatgptFormProps) {
   const [edits, setEdits] = useState<FormAnswers>({});
   const id = useId();
-  const values = { ...sliderDefaults(questions), ...answers, ...edits };
+  const values = { ...defaultAnswers(questions), ...answers, ...edits };
   const complete = questions.every(({ question }) =>
     isAnswered(values[question]),
   );

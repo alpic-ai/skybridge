@@ -66,6 +66,8 @@ Pass `answers`, keyed by question, to show an answered form: Claude replaces the
 
 `ChatgptForm` shows a single choice as radios up to four options, and as a dropdown beyond that.
 
+Like Claude, `ClaudeForm` takes numbers as free text: it shows `min` and `max` but does not enforce them, and ignores `defaultValue`.
+
 ChatGPT's model writes the layout of each form itself, so `ChatgptForm` is a typical one, not an exact copy.
 
 ## Styling
