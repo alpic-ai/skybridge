@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { VIEW_CONTEXT_KEY } from "../data-llm.js";
-import { filterViewContext, serializeState } from "./state.js";
+import {
+  filterViewContext,
+  hasPersistedState,
+  serializeState,
+} from "./state.js";
 
 describe("state helpers", () => {
   describe("filterViewContext", () => {
@@ -31,6 +35,25 @@ describe("state helpers", () => {
       const stateNoContext = { count: 5, name: "test" };
       const filteredNoContext = filterViewContext(stateNoContext);
       expect(filteredNoContext).toEqual(stateNoContext);
+    });
+  });
+
+  describe("hasPersistedState", () => {
+    it("should return false when the host holds no state", () => {
+      expect(hasPersistedState(null)).toBe(false);
+      expect(hasPersistedState(undefined)).toBe(false);
+    });
+
+    it("should return false when the host only holds the DataLLM narration", () => {
+      expect(hasPersistedState({ [VIEW_CONTEXT_KEY]: "context" })).toBe(false);
+    });
+
+    it("should return true when the view persisted a state, even an empty one", () => {
+      expect(hasPersistedState({ a: 1 })).toBe(true);
+      expect(hasPersistedState({ a: 1, [VIEW_CONTEXT_KEY]: "context" })).toBe(
+        true,
+      );
+      expect(hasPersistedState({})).toBe(true);
     });
   });
 

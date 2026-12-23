@@ -6,7 +6,11 @@ import {
   useState,
 } from "react";
 import { getAdaptor, useHostContext } from "../bridges/index.js";
-import { filterViewContext, injectViewContext } from "../helpers/state.js";
+import {
+  filterViewContext,
+  hasPersistedState,
+  injectViewContext,
+} from "../helpers/state.js";
 import type { UnknownObject } from "../types.js";
 
 /**
@@ -43,7 +47,7 @@ export function useViewState<T extends UnknownObject>(
   const viewStateFromBridge = useHostContext("viewState") as T | null;
 
   const [viewState, _setViewState] = useState<T | null>(() => {
-    if (viewStateFromBridge !== null) {
+    if (hasPersistedState(viewStateFromBridge)) {
       return filterViewContext(viewStateFromBridge);
     }
 
@@ -62,8 +66,19 @@ export function useViewState<T extends UnknownObject>(
     };
   }, [viewState]);
 
+  const wasPersistedRef = useRef(false);
+
   useEffect(() => {
-    if (viewStateFromBridge !== null) {
+    if (viewStateFromBridge === null) {
+      wasPersistedRef.current = false;
+      return;
+    }
+
+    // Before the first write, the host may only hold the `DataLLM` narration.
+    // After it, a state without any other key means the view emptied it.
+    wasPersistedRef.current ||= hasPersistedState(viewStateFromBridge);
+
+    if (wasPersistedRef.current) {
       _setViewState(filterViewContext(viewStateFromBridge));
     }
   }, [viewStateFromBridge]);

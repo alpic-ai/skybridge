@@ -17,6 +17,20 @@ export function filterViewContext<T extends UnknownObject>(
   return filteredState as T;
 }
 
+/**
+ * Whether the view persisted a state on the host. `DataLLM` writes its
+ * narration to the same object, so the narration alone doesn't count.
+ */
+export function hasPersistedState(state?: UnknownObject | null): boolean {
+  if (state === null || state === undefined) {
+    return false;
+  }
+
+  const keys = Object.keys(state);
+
+  return keys.length !== 1 || keys[0] !== VIEW_CONTEXT_KEY;
+}
+
 export function injectViewContext<T extends UnknownObject>(
   newState: T | null,
 ): T | null {
@@ -57,7 +71,7 @@ export function getInitialState<State extends UnknownObject>(
     .getHostContextStore("viewState")
     .getSnapshot() as State | null;
 
-  if (viewState !== null && viewState !== undefined) {
+  if (hasPersistedState(viewState)) {
     return filterViewContext(viewState);
   }
 

@@ -79,6 +79,21 @@ describe("createStore", () => {
       expect(store.getState()).toEqual({ count: 20, name: "window" });
     });
 
+    it("should use the default state when window.openai.widgetState only holds the DataLLM narration", () => {
+      type TestState = { count: number; name: string };
+      const storeCreator: StateCreator<TestState, [], [], TestState> = () => ({
+        count: 0,
+        name: "initial",
+      });
+      OpenaiMock.widgetState = {
+        modelContent: { [VIEW_CONTEXT_KEY]: "context-value" },
+      };
+
+      const store = createStore(storeCreator, { count: 5, name: "default" });
+
+      expect(store.getState()).toEqual({ count: 5, name: "default" });
+    });
+
     it("should persist state changes to window.openai.setWidgetState", async () => {
       type TestState = { count: number; increment: () => void };
       const storeCreator: StateCreator<TestState, [], [], TestState> = (

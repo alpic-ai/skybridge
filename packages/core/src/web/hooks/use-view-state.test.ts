@@ -1,5 +1,11 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
-import { StrictMode } from "react";
+import {
+  act,
+  cleanup,
+  render,
+  renderHook,
+  waitFor,
+} from "@testing-library/react";
+import { createElement, StrictMode } from "react";
 import {
   afterEach,
   beforeEach,
@@ -11,6 +17,7 @@ import {
 } from "vitest";
 import { HostAdaptor } from "../bridges/adaptor.js";
 import { McpAppBridge } from "../bridges/mcp-app/index.js";
+import { DataLLM, VIEW_CONTEXT_KEY } from "../data-llm.js";
 import {
   fireToolResultNotification,
   getMcpAppHostPostMessageMock,
@@ -52,6 +59,15 @@ describe("useViewState", () => {
     const { result } = renderHook(() => useViewState(defaultState));
 
     expect(result.current[0]).toEqual(windowState);
+  });
+
+  it("should initialize with default state when window.openai.widgetState only holds the DataLLM narration", () => {
+    OpenaiMock.widgetState = {
+      modelContent: { [VIEW_CONTEXT_KEY]: "- Cart" },
+    };
+    const { result } = renderHook(() => useViewState(defaultState));
+
+    expect(result.current[0]).toEqual(defaultState);
   });
 
   it("should call window.openai.setWidgetState when setViewState is called with a new state", async () => {
@@ -134,6 +150,18 @@ describe("useViewState", () => {
     // Simulate window.openai.widgetState changing
     OpenaiMock.widgetState = { modelContent: windowState };
     // Trigger re-render to simulate the useEffect running
+    rerender();
+
+    expect(result.current[0]).toEqual(windowState);
+  });
+
+  it("should keep the current state when window.openai.widgetState is reset, then only holds the DataLLM narration", () => {
+    OpenaiMock.widgetState = { modelContent: windowState };
+    const { result, rerender } = renderHook(() => useViewState(defaultState));
+
+    OpenaiMock.widgetState = null;
+    rerender();
+    OpenaiMock.widgetState = { modelContent: { [VIEW_CONTEXT_KEY]: "- Cart" } };
     rerender();
 
     expect(result.current[0]).toEqual(windowState);
@@ -282,5 +310,62 @@ describe("useViewState (mcp-app host — localStorage persistence)", () => {
     // Should have evicted the oldest entry to stay at 200
     expect(localStorage.length).toBe(200);
     expect(localStorage.getItem("sb:1000000000000:old-uuid-0000")).toBeNull();
+  });
+});
+
+describe("useViewState (next to DataLLM)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("parent", { postMessage: getMcpAppHostPostMessageMock() });
+    vi.stubGlobal("skybridge", {});
+    vi.stubGlobal("openai", undefined);
+    vi.stubGlobal("ResizeObserver", MockResizeObserver);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.resetAllMocks();
+    HostAdaptor.resetInstance();
+    McpAppBridge.resetInstance();
+  });
+
+  const narrate = (content: string) =>
+    render(createElement(DataLLM, { content }));
+
+  it("should keep the default state when DataLLM writes its narration", () => {
+    const { result } = renderHook(() => useViewState({ ids: ["a", "b"] }));
+
+    narrate("Cart");
+
+    expect(result.current[0]).toEqual({ ids: ["a", "b"] });
+  });
+
+  it("should initialize with default state when DataLLM wrote its narration first", () => {
+    narrate("Loading");
+
+    const { result } = renderHook(() => useViewState({ ids: ["a", "b"] }));
+
+    expect(result.current[0]).toEqual({ ids: ["a", "b"] });
+  });
+
+  it("should stay null without a default state when DataLLM writes its narration", () => {
+    const { result } = renderHook(() => useViewState());
+
+    narrate("Cart");
+
+    expect(result.current[0]).toBeNull();
+  });
+
+  it("should empty the state when another component sets it to an empty object", () => {
+    type Filters = { category?: string };
+    narrate("Filters");
+    const form = renderHook(() => useViewState<Filters>({}));
+    const list = renderHook(() => useViewState<Filters>({}));
+
+    act(() => form.result.current[1]({ category: "shoes" }));
+    expect(list.result.current[0]).toEqual({ category: "shoes" });
+
+    act(() => form.result.current[1]({}));
+    expect(list.result.current[0]).toEqual({});
   });
 });
