@@ -40,6 +40,10 @@ const settings: HostSettings = {
 
 Pass `appName` and `appIconUrl` to show the app's identity in the chat, and the view's `preferredDisplayMode` (from its `openai/ui` metadata) to `ChatgptShell`: on mobile, a view that prefers fullscreen shows as an "Open" button until it is opened.
 
+The shells fill the conversation with placeholders. Pass `before` and `after` to show your own messages around the view instead. Keep the same shell mounted when the display mode changes, so the view keeps its state.
+
+Inline, a shell grows with its content when its parent has no fixed height, and scrolls otherwise. Fullscreen needs a parent with a fixed height.
+
 ## Styling
 
 The shells use Tailwind CSS v4 classes. Add the package to your sources:

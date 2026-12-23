@@ -155,6 +155,8 @@ const recentRowWidths = [
 
 export function ClaudeShell({
   children,
+  before,
+  after,
   theme,
   displayMode,
   device,
@@ -322,7 +324,7 @@ export function ClaudeShell({
           ref={scrollerRef}
           className={cn(
             "min-h-0 flex-1 overflow-y-auto",
-            !isFullscreen && "[container-type:size]",
+            isModal && "[container-type:size]",
             isSplit && "w-[40%]",
             isMobileFullscreen && "invisible",
           )}
@@ -331,24 +333,28 @@ export function ClaudeShell({
             ref={threadRef}
             className="mx-auto flex w-full max-w-[720px] flex-col px-4 pt-6 pb-24"
           >
-            {[
-              ["w-[92%]", "w-[80%]", "w-[55%]"],
-              ["w-[88%]", "w-[76%]", "w-[50%]"],
-            ].map((widths, index) => (
-              <div
-                key={widths[0]}
-                className={cn("flex flex-col", index > 0 && "mt-10")}
-              >
-                <div className="h-16 w-[55%] self-end rounded-xl bg-[color-mix(in_oklab,var(--shell-text)_5%,transparent)]" />
-                <div className="mt-6 flex flex-col gap-3">
-                  {widths.map((width) => (
-                    <Bar key={width} className={cn("h-4", width)} />
-                  ))}
-                </div>
-              </div>
-            ))}
-            <div className="mt-10 h-12 w-[45%] self-end rounded-xl bg-[color-mix(in_oklab,var(--shell-text)_5%,transparent)]" />
-            <Bar className="mt-6 h-4 w-40" />
+            {before ?? (
+              <>
+                {[
+                  ["w-[92%]", "w-[80%]", "w-[55%]"],
+                  ["w-[88%]", "w-[76%]", "w-[50%]"],
+                ].map((widths, index) => (
+                  <div
+                    key={widths[0]}
+                    className={cn("flex flex-col", index > 0 && "mt-10")}
+                  >
+                    <div className="h-16 w-[55%] self-end rounded-xl bg-[color-mix(in_oklab,var(--shell-text)_5%,transparent)]" />
+                    <div className="mt-6 flex flex-col gap-3">
+                      {widths.map((width) => (
+                        <Bar key={width} className={cn("h-4", width)} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <div className="mt-10 h-12 w-[45%] self-end rounded-xl bg-[color-mix(in_oklab,var(--shell-text)_5%,transparent)]" />
+                <Bar className="mt-6 h-4 w-40" />
+              </>
+            )}
             <div
               className={cn(
                 "relative mt-3 w-full",
@@ -433,10 +439,12 @@ export function ClaudeShell({
                 </div>
               ) : null}
             </div>
-            <div className="mt-6 flex flex-col gap-3">
-              <Bar className="h-4 w-[95%]" />
-              <Bar className="h-4 w-[60%]" />
-            </div>
+            {after ?? (
+              <div className="mt-6 flex flex-col gap-3">
+                <Bar className="h-4 w-[95%]" />
+                <Bar className="h-4 w-[60%]" />
+              </div>
+            )}
           </div>
         </div>
         {scrolledUp && (

@@ -6,6 +6,8 @@ export type Device = "desktop" | "mobile";
 
 export type ShellProps = {
   children?: ReactNode;
+  before?: ReactNode;
+  after?: ReactNode;
   theme: Theme;
   displayMode: DisplayMode;
   device: Device;
