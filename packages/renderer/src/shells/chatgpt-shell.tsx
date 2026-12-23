@@ -235,6 +235,8 @@ function UserPill({ className }: { className?: string }) {
 
 export function ChatgptShell({
   children,
+  before,
+  after,
   theme,
   displayMode,
   device,
@@ -356,7 +358,7 @@ export function ChatgptShell({
           ref={scrollerRef}
           className={cn(
             "min-h-0 flex-1 overflow-y-auto",
-            !isFullscreen && "[container-type:size]",
+            (isPip || isModal) && "[container-type:size]",
             isSplit && "w-[36%]",
           )}
         >
@@ -367,40 +369,44 @@ export function ChatgptShell({
               isMobile && "pt-20",
             )}
           >
-            {[
-              ["w-[92%]", "w-[80%]", "w-[55%]"],
-              ["w-[88%]", "w-[76%]", "w-[50%]"],
-              ["w-[95%]", "w-[70%]", "w-[62%]"],
-            ].map((widths, index) => (
-              <div
-                key={widths[0]}
-                className={cn("flex flex-col", index > 0 && "mt-10")}
-              >
-                <UserPill />
-                <div className="mt-6 flex flex-col gap-3">
-                  {widths.map((width) => (
-                    <Bar key={width} className={cn("h-4", width)} />
-                  ))}
+            {before ?? (
+              <>
+                {[
+                  ["w-[92%]", "w-[80%]", "w-[55%]"],
+                  ["w-[88%]", "w-[76%]", "w-[50%]"],
+                  ["w-[95%]", "w-[70%]", "w-[62%]"],
+                ].map((widths, index) => (
+                  <div
+                    key={widths[0]}
+                    className={cn("flex flex-col", index > 0 && "mt-10")}
+                  >
+                    <UserPill />
+                    <div className="mt-6 flex flex-col gap-3">
+                      {widths.map((width) => (
+                        <Bar key={width} className={cn("h-4", width)} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <UserPill className="mt-10" />
+                <Bar className="mt-6 h-4 w-40" />
+                <div
+                  className={cn(
+                    "mt-6 flex items-center gap-2",
+                    isLauncher && "hidden",
+                  )}
+                >
+                  <AppIcon src={appIconUrl} className="size-5 rounded-md" />
+                  {appName ? (
+                    <span className="text-(--text-secondary) text-sm">
+                      {appName}
+                    </span>
+                  ) : (
+                    <Bar className="h-4 w-[110px]" />
+                  )}
                 </div>
-              </div>
-            ))}
-            <UserPill className="mt-10" />
-            <Bar className="mt-6 h-4 w-40" />
-            <div
-              className={cn(
-                "mt-6 flex items-center gap-2",
-                isLauncher && "hidden",
-              )}
-            >
-              <AppIcon src={appIconUrl} className="size-5 rounded-md" />
-              {appName ? (
-                <span className="text-(--text-secondary) text-sm">
-                  {appName}
-                </span>
-              ) : (
-                <Bar className="h-4 w-[110px]" />
-              )}
-            </div>
+              </>
+            )}
             {isLauncher && (
               <div className="mt-6">
                 <Launcher
@@ -487,18 +493,22 @@ export function ChatgptShell({
                 </ContentInsetsContext.Provider>
               </div>
             </div>
-            <div className="mt-6 border-(--border-default) border-t" />
-            <div className="mt-6 flex flex-col gap-3">
-              <Bar className="h-4 w-[95%]" />
-              <Bar className="h-4 w-[88%]" />
-              <Bar className="h-4 w-[60%]" />
-            </div>
-            <div className="mt-4 flex items-center gap-3 pb-4">
-              <Bar className="size-4 rounded-full" />
-              <Bar className="size-4 rounded-full" />
-              <Bar className="size-4 rounded-full" />
-              <Bar className="size-4 rounded-full" />
-            </div>
+            {after ?? (
+              <>
+                <div className="mt-6 border-(--border-default) border-t" />
+                <div className="mt-6 flex flex-col gap-3">
+                  <Bar className="h-4 w-[95%]" />
+                  <Bar className="h-4 w-[88%]" />
+                  <Bar className="h-4 w-[60%]" />
+                </div>
+                <div className="mt-4 flex items-center gap-3 pb-4">
+                  <Bar className="size-4 rounded-full" />
+                  <Bar className="size-4 rounded-full" />
+                  <Bar className="size-4 rounded-full" />
+                  <Bar className="size-4 rounded-full" />
+                </div>
+              </>
+            )}
           </div>
         </div>
         <div
