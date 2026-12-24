@@ -1,8 +1,9 @@
 name: Publish Docs
 
-# Manually publish the Mintlify docs from the selected branch, without cutting a
-# release. Mintlify rebuilds from the `mintlify` branch, so we force-push HEAD to it.
+# Publish the Mintlify docs, on a release or manually from the selected branch.
+# Mintlify rebuilds from the `mintlify` branch, so we force-push HEAD to it.
 on:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -12,7 +13,7 @@ jobs:
   publish-docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Deploy docs to Mintlify
         run: git push origin HEAD:mintlify --force
