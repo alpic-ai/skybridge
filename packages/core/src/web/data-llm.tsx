@@ -4,6 +4,8 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
+  useRef,
 } from "react";
 import { getAdaptor } from "./bridges/index.js";
 
@@ -29,9 +31,25 @@ export const VIEW_CONTEXT_KEY = "__view_context" as const;
 
 const nodes = new Map<string, DataLLMNode>();
 
-function setNode(node: DataLLMNode) {
-  nodes.set(node.id, node);
-  onChange();
+// Incremented on every DataLLM render. Components render in tree order, so
+// among nodes rendered in the same commit, a higher count is further down.
+let renderCounter = 0;
+let lastDescription: string | undefined;
+// Render count of each node re-rendered in the current commit.
+const renderedThisCommit = new Map<string, number>();
+let reorderScheduled = false;
+// True once a commit's layout effects ran and no DataLLM has rendered since.
+let commitPending = false;
+
+// Layout effects of one commit all run before the next render starts, so the
+// first render after them closes that commit.
+function closeCommit() {
+  if (!commitPending) {
+    return;
+  }
+  commitPending = false;
+  applyRenderedOrder();
+  renderedThisCommit.clear();
 }
 
 function removeNode(id: string) {
@@ -40,8 +58,65 @@ function removeNode(id: string) {
   }
 }
 
+// On-screen position of each mounted node among its siblings. React keeps
+// keyed instances (and their `useId()`) across reorders, so the id alone
+// cannot tell the current order. Kept apart from `nodes` because a content
+// update removes and re-adds the node, and must not move it.
+const orderById = new Map<string, number>();
+
+function setNode(node: DataLLMNode, order: number) {
+  if (!orderById.has(node.id)) {
+    orderById.set(node.id, order);
+  }
+  nodes.set(node.id, node);
+  onChange();
+}
+
+function markRendered(id: string, order: number) {
+  renderedThisCommit.set(id, order);
+  commitPending = true;
+  if (reorderScheduled) {
+    return;
+  }
+  reorderScheduled = true;
+  // Runs once after all layout effects of the commit.
+  queueMicrotask(() => {
+    reorderScheduled = false;
+    closeCommit();
+    if (getLLMDescriptionString() !== lastDescription) {
+      onChange();
+    }
+  });
+}
+
+/**
+ * When every sibling under a parent re-rendered in the same commit (a list
+ * that was sorted or reversed), their render order is their on-screen order.
+ * If only some of them re-rendered, their relative position to the others is
+ * unknown, so the previous order is kept.
+ */
+function applyRenderedOrder() {
+  const siblingsByParent = new Map<string | null, DataLLMNode[]>();
+  for (const node of nodes.values()) {
+    const list = siblingsByParent.get(node.parentId) ?? [];
+    list.push(node);
+    siblingsByParent.set(node.parentId, list);
+  }
+  for (const siblings of siblingsByParent.values()) {
+    if (siblings.every((node) => renderedThisCommit.has(node.id))) {
+      for (const node of siblings) {
+        const order = renderedThisCommit.get(node.id);
+        if (order !== undefined) {
+          orderById.set(node.id, order);
+        }
+      }
+    }
+  }
+}
+
 function onChange() {
   const description = getLLMDescriptionString();
+  lastDescription = description;
   const adaptor = getAdaptor();
   adaptor.setViewState((prevState) => ({
     ...prevState,
@@ -82,14 +157,20 @@ interface DataLLMProps {
 export function DataLLM({ content, children }: DataLLMProps) {
   const parentId = useContext(ParentIdContext);
   const id = useId();
+  const order = useRef(0);
+  closeCommit();
+  order.current = ++renderCounter;
 
   useEffect(() => {
     if (content) {
-      setNode({
-        id,
-        parentId,
-        content,
-      });
+      setNode(
+        {
+          id,
+          parentId,
+          content,
+        },
+        order.current,
+      );
     } else {
       removeNode(id);
     }
@@ -98,6 +179,18 @@ export function DataLLM({ content, children }: DataLLMProps) {
       removeNode(id);
     };
   }, [id, parentId, content]);
+
+  useEffect(() => {
+    return () => {
+      orderById.delete(id);
+    };
+  }, [id]);
+
+  // Runs on every commit that re-rendered this node, e.g. after its list was
+  // reordered, to record where it now sits among its siblings.
+  useLayoutEffect(() => {
+    markRendered(id, order.current);
+  });
 
   return (
     <ParentIdContext.Provider value={content ? id : parentId}>
@@ -117,7 +210,11 @@ function getLLMDescriptionString(): string {
   }
 
   for (const list of byParent.values()) {
-    list.sort((a, b) => a.id.localeCompare(b.id));
+    list.sort(
+      (a, b) =>
+        (orderById.get(a.id) ?? 0) - (orderById.get(b.id) ?? 0) ||
+        a.id.localeCompare(b.id),
+    );
   }
 
   const lines: string[] = [];

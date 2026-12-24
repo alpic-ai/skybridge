@@ -90,8 +90,13 @@ function createBabelPlugin(t: typeof types): PluginObj<State> {
             : t.jsxExpressionContainer(contentExpression),
         );
 
+        const keyAttribute = attributes.find(
+          (attr): attr is types.JSXAttribute =>
+            t.isJSXAttribute(attr) &&
+            t.isJSXIdentifier(attr.name, { name: "key" }),
+        );
         const filteredAttributes = attributes.filter(
-          (_, index) => index !== llmAttributeIndex,
+          (attr, index) => index !== llmAttributeIndex && attr !== keyAttribute,
         );
         const newOpening = t.jsxOpeningElement(
           opening.name,
@@ -106,9 +111,10 @@ function createBabelPlugin(t: typeof types): PluginObj<State> {
           path.node.selfClosing,
         );
 
-        const llmOpening = t.jsxOpeningElement(t.jsxIdentifier("DataLLM"), [
-          contentAttr,
-        ]);
+        const llmOpening = t.jsxOpeningElement(
+          t.jsxIdentifier("DataLLM"),
+          keyAttribute ? [keyAttribute, contentAttr] : [contentAttr],
+        );
         const llmClosing = t.jsxClosingElement(t.jsxIdentifier("DataLLM"));
 
         const wrapped = t.jsxElement(
