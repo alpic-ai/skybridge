@@ -100,24 +100,45 @@ describe("skills server option", () => {
     const SkillEntrySchema = z.object({
       uri: z.string(),
       frontmatter: z.record(z.string(), z.unknown()),
-      resources: z.array(z.object({ uri: z.string(), digest: z.string() })),
+      resources: z.array(
+        z.object({
+          uri: z.string(),
+          digest: z.string(),
+          size: z.number().int().nonnegative(),
+        }),
+      ),
     });
 
     const list = await client.request(
       { method: "skills/list", params: {} },
-      z.object({ skills: z.array(SkillEntrySchema) }),
+      z.object({
+        skills: z.array(SkillEntrySchema),
+        ttlMs: z.number().int().nonnegative(),
+        cacheScope: z.enum(["private", "public"]),
+      }),
     );
     expect(list.skills).toHaveLength(1);
     expect(list.skills[0]?.uri).toBe("skill://demo/SKILL.md");
     expect(list.skills[0]?.resources[0]?.digest).toMatch(
       /^sha256:[a-f0-9]{64}$/,
     );
+    expect(list.skills[0]?.resources[0]?.size).toBe(
+      Buffer.byteLength("# Demo", "utf8"),
+    );
+    expect(list.ttlMs).toBe(0);
+    expect(list.cacheScope).toBe("private");
 
     const got = await client.request(
       { method: "skills/get", params: { uri: "skill://demo/SKILL.md" } },
-      z.object({ skill: SkillEntrySchema }),
+      z.object({
+        skill: SkillEntrySchema,
+        ttlMs: z.number().int().nonnegative(),
+        cacheScope: z.enum(["private", "public"]),
+      }),
     );
     expect(got.skill).toEqual(list.skills[0]);
+    expect(got.ttlMs).toBe(0);
+    expect(got.cacheScope).toBe("private");
 
     await client.close();
     await instance.close();
