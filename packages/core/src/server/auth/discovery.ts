@@ -18,6 +18,22 @@ const WELL_KNOWN = [
 
 const DISCOVERY_TIMEOUT_MS = 5000;
 
+/**
+ * Candidate discovery URLs: the well-known suffix appended to the issuer, then,
+ * for an issuer with a path, inserted between host and path (RFC 8414 §3.1).
+ * The appended forms stay first so issuers that resolve today keep their first
+ * request.
+ */
+function discoveryUrls(base: string): string[] {
+  const urls = WELL_KNOWN.map((path) => `${base}${path}`);
+  const parsed = URL.parse(base);
+  if (parsed && parsed.pathname !== "/") {
+    const { origin, pathname } = parsed;
+    urls.push(...WELL_KNOWN.map((path) => `${origin}${path}${pathname}`));
+  }
+  return urls;
+}
+
 /** Fetches and validates an authorization server's discovery document. */
 export async function discoverAuthorizationServer(
   issuer: string,
@@ -28,8 +44,7 @@ export async function discoverAuthorizationServer(
   // genuinely non-DCR IdP still resolves (and is rejected later by the caller).
   let fallback: DiscoveredMetadata | undefined;
 
-  for (const path of WELL_KNOWN) {
-    const url = `${base}${path}`;
+  for (const url of discoveryUrls(base)) {
     // Any failure (network/timeout, non-2xx, non-JSON, invalid metadata, issuer
     // mismatch) records a per-URL reason and falls through to the next path.
     try {
