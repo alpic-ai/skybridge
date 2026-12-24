@@ -34,7 +34,7 @@
   },
   "scripts": {
     "prepublishOnly": "shx cp ../../README.md ./README.md",
-    "build": "shx rm -rf dist && pnpm run build:templates && tsc",
+    "build": "shx rm -rf dist && pnpm run build:templates && tsc --noEmit && tsc -p tsconfig.build.json",
     "build:templates": "node scripts/precompile-templates.mjs",
     "format": "biome check --write --error-on-warnings",
     "test": "pnpm run test:unit && pnpm run test:format",
