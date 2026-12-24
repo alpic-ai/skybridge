@@ -2,32 +2,34 @@ name: Publish
 
 on:
   push:
-    branches:
-      - "**"
+    branches: [main]
   release:
     types: [published]
 
 permissions:
-  contents: write
-  id-token: write
+  contents: read
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
 
     concurrency:
       group: publish-${{ github.event_name }}-${{ github.sha }}
       cancel-in-progress: false
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ".nvmrc"
           registry-url: "https://registry.npmjs.org"
 
-      - uses: pnpm/action-setup@v5
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
 
       - run: pnpm install --frozen-lockfile
 
@@ -56,18 +58,10 @@ jobs:
             echo "✅ Release version: $VERSION"
             printf 'Release name: %s\n' "$RELEASE_NAME"
             printf 'Release body:\n%s\n' "$RELEASE_BODY"
-          elif [ "${{ github.ref }}" = "refs/heads/main" ]; then
+          else
             echo "version=0.0.0-next.${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
             echo "tag=next" >> "$GITHUB_OUTPUT"
             echo "✅ Next version: 0.0.0-next.${GITHUB_SHA::7}"
-          elif [ "${{ github.ref }}" = "refs/heads/v2" ]; then
-            echo "version=2.0.0-beta.${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-            echo "tag=beta" >> "$GITHUB_OUTPUT"
-            echo "✅ Beta version: 2.0.0-beta.${GITHUB_SHA::7}"
-          else
-            echo "version=0.0.0-dev.${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-            echo "tag=dev" >> "$GITHUB_OUTPUT"
-            echo "✅ Dev version: 0.0.0-dev.${GITHUB_SHA::7}"
           fi
 
       - name: Setting version for core
@@ -140,23 +134,24 @@ jobs:
         working-directory: ./packages/create-skybridge
         run: ../../scripts/publish-if-new.sh ${{ steps.version.outputs.tag }}
 
-      - name: Restore templates workspace deps
-        if: github.event_name == 'release'
-        run: git checkout -- packages/create-skybridge/templates/demo/package.json packages/create-skybridge/templates/blank/package.json packages/create-skybridge/templates/ecom/package.json
-
-      - name: Deploy docs to Mintlify
-        if: github.event_name == 'release'
-        run: git push origin HEAD:mintlify --force
-
       # Last, so a failed publish of this newer package cannot block the others.
       - name: Publish renderer to npm
         working-directory: ./packages/renderer
         run: ../../scripts/publish-if-new.sh ${{ steps.version.outputs.tag }}
 
+  publish-docs:
+    if: github.event_name == 'release'
+    needs: publish
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish-docs.yml
+
   notify-discord:
     if: github.event_name == 'release'
     needs: publish
     runs-on: ubuntu-latest
+    environment: discord
+    permissions: {}
     steps:
       - name: Notify Discord
         env:
