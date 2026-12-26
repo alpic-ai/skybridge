@@ -218,4 +218,25 @@ describe("MCP events", () => {
       privateTarget.close();
     }
   });
+
+  it("sends each subscription's delivery of an event under its own webhook-id", async () => {
+    const receiver = await startReceiver();
+    cleanup = async () => {
+      receiver.server.close();
+    };
+    const secret = `whsec_${randomBytes(24).toString("base64")}`;
+    const expiresAt = new Date(Date.now() + 60_000);
+    const event = { name: "comment.created", id: "evt_1", data: {} };
+    for (const id of ["sub_a", "sub_b", "sub_a"]) {
+      await expect(
+        deliverEvent({ id, url: receiver.url, secret, expiresAt }, event),
+      ).resolves.toEqual({ ok: true });
+    }
+    const ids = receiver.received.map(({ headers }) => headers["webhook-id"]);
+    // One event, two subscriptions: two messages. The second sub_a post is that message's retry.
+    expect(ids[0]).toMatch(/^msg_[0-9a-f]{32}$/);
+    expect(ids[1]).not.toBe(ids[0]);
+    expect(ids[2]).toBe(ids[0]);
+    expect(ids).not.toContain("evt_1");
+  });
 });

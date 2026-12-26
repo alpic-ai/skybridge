@@ -256,6 +256,19 @@ function post(
   });
 }
 
+/**
+ * The `webhook-id` of one event's delivery to one subscription. MCP Events
+ * wants it unique per message and not derived from `eventId`, which every
+ * subscription the event matches shares, while a retry keeps it so receivers
+ * can deduplicate. Hashing both ids gives that without storing anything.
+ */
+function webhookMessageId(subscriptionId: string, eventId: string): string {
+  const digest = createHash("sha256")
+    .update(`${subscriptionId}\0${eventId}`)
+    .digest("hex");
+  return `msg_${digest.slice(0, 32)}`;
+}
+
 function signedPost(
   subscription: { id: string; url: string; secret: string | string[] },
   messageId: string,
@@ -322,7 +335,11 @@ export async function deliverEvent(
       `Event "${event.name}" payload exceeds ${MAX_PAYLOAD_BYTES} bytes; send a summary and expose a tool to fetch the rest.`,
     );
   }
-  const outcome = await signedPost(subscription, event.id, body);
+  const outcome = await signedPost(
+    subscription,
+    webhookMessageId(subscription.id, event.id),
+    body,
+  );
   if (outcome.ok) {
     return { ok: true };
   }
