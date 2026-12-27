@@ -21,5 +21,5 @@ await deliverEvent(subscription, { name: "comment.created", id: comment.id, data
 ```
 
 - MCP Events is a draft from the MCP Triggers & Events working group. ChatGPT supports it through webhooks, in Work chats: the user asks ChatGPT to watch for an event and says what to do when it fires.
-- Skybridge handles subscribing (auth, arguments, callback verification) and passes `{ id, url, secret, expiresAt }` to `onSubscribe`. Whatever knows when events happen delivers them, with `deliverEvent` or its own signed webhooks.
+- Skybridge handles subscribing (auth, arguments, callback verification) and passes `{ id, url, secret, expiresAt }` to `onSubscribe`. Whatever knows when events happen delivers them, with `deliverEvent` or its own signed webhooks. To retry a failed delivery, pass back its `messageId`: `deliverEvent(subscription, event, { messageId: result.messageId })`.
 - Requires `oauth`. Keep payloads small (256 KiB max) and expose a tool to fetch details.

@@ -106,11 +106,14 @@ const result = await deliverEvent(subscription, {
   data: { documentId, commentId: comment.id, excerpt },
 });
 if (!result.ok && result.retryable) {
-  await queue.retryLater(subscription, comment);
+  await queue.retryLater(subscription, comment, result.messageId);
 }
+
+// Later, the retry:
+await deliverEvent(subscription, event, { messageId });
 ```
 
-POSTs one event to a subscription the way MCP Events expects: the event envelope, [Standard Webhooks](https://www.standardwebhooks.com/) signature headers and a 10 second deadline. Outside development it refuses to connect to private addresses. Pass the upstream's own identifier as `id` so the host can drop duplicates, and reuse it when retrying. Pass `secret` as an array to sign with several secrets during a rotation. A subscription past its `expiresAt` is not posted to and returns `{ ok: false, reason: "expired", retryable: false }`. Otherwise it makes one attempt and returns `{ ok: true }` or `{ ok: false, reason, retryable, status }`, where `status` is the HTTP status when the host answered. A `410` or `413` is not retryable. Retrying is up to you.
+POSTs one event to a subscription the way MCP Events expects: the event envelope, [Standard Webhooks](https://www.standardwebhooks.com/) signature headers and a 10 second deadline. Outside development it refuses to connect to private addresses. Pass the upstream's own identifier as `id` so the host can drop duplicates, and reuse it when retrying. Each delivery is sent under a random `webhook-id`, so two subscriptions to one event get two messages. Pass `secret` as an array to sign with several secrets during a rotation. A subscription past its `expiresAt` is not posted to and returns `{ ok: false, reason: "expired", retryable: false }`. Otherwise it makes one attempt and returns `{ ok: true }` or `{ ok: false, reason, retryable, status, messageId }`, where `status` is the HTTP status when the host answered. A `410` or `413` is not retryable. Retrying is up to you: pass the failed result's `messageId` back as `{ messageId }` so the retry keeps the same `webhook-id` and the host can deduplicate it.
 
 ## How it works
 
