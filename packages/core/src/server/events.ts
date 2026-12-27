@@ -54,10 +54,19 @@ export interface EventOccurrence {
   data: unknown;
 }
 
-/** Outcome of {@link deliverEvent}. Retry with the same event `id` when `retryable`. */
+/**
+ * Outcome of {@link deliverEvent}. When `retryable`, retry with the same event
+ * and pass back `messageId`, so the host sees one message and can deduplicate.
+ */
 export type DeliveryResult =
   | { ok: true }
-  | { ok: false; reason: string; retryable: boolean; status?: number };
+  | {
+      ok: false;
+      reason: string;
+      retryable: boolean;
+      status?: number;
+      messageId: string;
+    };
 
 type EventSchema =
   | Record<string, StandardSchemaWithJSON>
@@ -284,7 +293,9 @@ function signedPost(
  * headers, a 10 second deadline and, outside development, no requests to
  * private addresses. Pass the old and new secrets during a rotation so both
  * sign the delivery. A subscription past `expiresAt` is not posted to.
- * Retrying is up to the caller. API may change.
+ * Retrying is up to the caller: each delivery gets a random `webhook-id`, which
+ * a failed result returns as `messageId`; pass it back to send the retry as the
+ * same message. API may change.
  *
  * @example
  * ```ts
@@ -294,7 +305,8 @@ function signedPost(
  *   data: { documentId: comment.documentId, excerpt: comment.text.slice(0, 280) },
  * });
  * if (!result.ok && result.retryable) {
- *   await queue.retryLater(subscription, comment);
+ *   // Later: deliverEvent(subscription, event, { messageId: result.messageId })
+ *   await queue.retryLater(subscription, comment, result.messageId);
  * }
  * ```
  *
@@ -306,9 +318,20 @@ export async function deliverEvent(
     expiresAt: Date | string;
   },
   event: EventOccurrence,
+  {
+    messageId = `msg_${randomBytes(16).toString("hex")}`,
+  }: {
+    /** The `messageId` of the failed delivery this call retries. */
+    messageId?: string;
+  } = {},
 ): Promise<DeliveryResult> {
+  if (!/^[A-Za-z0-9_-]+$/.test(messageId)) {
+    throw new Error(
+      "messageId may contain only ASCII letters, digits, _ and -",
+    );
+  }
   if (!(new Date(subscription.expiresAt).getTime() > Date.now())) {
-    return { ok: false, reason: "expired", retryable: false };
+    return { ok: false, reason: "expired", retryable: false, messageId };
   }
   const body = JSON.stringify({
     eventId: event.id,
@@ -322,13 +345,14 @@ export async function deliverEvent(
       `Event "${event.name}" payload exceeds ${MAX_PAYLOAD_BYTES} bytes; send a summary and expose a tool to fetch the rest.`,
     );
   }
-  const outcome = await signedPost(subscription, event.id, body);
+  const outcome = await signedPost(subscription, messageId, body);
   if (outcome.ok) {
     return { ok: true };
   }
   const status = outcome.status ?? 0;
   return {
     ...outcome,
+    messageId,
     retryable:
       status !== 410 && status !== 413 && (status < 300 || status >= 400),
   };

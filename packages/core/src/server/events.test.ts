@@ -218,4 +218,38 @@ describe("MCP events", () => {
       privateTarget.close();
     }
   });
+
+  it("gives each subscription's delivery its own webhook-id and keeps it on a retry", async () => {
+    const receiver = await startReceiver();
+    cleanup = async () => {
+      receiver.server.close();
+    };
+    const secret = `whsec_${randomBytes(24).toString("base64")}`;
+    const expiresAt = new Date(Date.now() + 60_000);
+    const event = { name: "comment.created", id: "evt_1", data: {} };
+    const subA = { id: "sub_a", url: receiver.url, secret, expiresAt };
+
+    receiver.state.dropResponses = true;
+    const failed = await deliverEvent(subA, event);
+    receiver.state.dropResponses = false;
+    expect(failed).toMatchObject({ ok: false, retryable: true });
+    if (failed.ok) {
+      return;
+    }
+    await expect(
+      deliverEvent({ ...subA, id: "sub_b" }, event),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      deliverEvent(subA, event, { messageId: failed.messageId }),
+    ).resolves.toEqual({ ok: true });
+
+    const ids = receiver.received.map(({ headers }) => headers["webhook-id"]);
+    // One event, two subscriptions: two messages. The third post retries the first.
+    expect(ids[0]).toBe(failed.messageId);
+    expect(ids[0]).toMatch(/^msg_[0-9a-f]{32}$/);
+    expect(ids[1]).toMatch(/^msg_[0-9a-f]{32}$/);
+    expect(ids[1]).not.toBe(ids[0]);
+    expect(ids[2]).toBe(ids[0]);
+    expect(ids).not.toContain("evt_1");
+  });
 });
